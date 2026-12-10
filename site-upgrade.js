@@ -40,6 +40,23 @@
     return `<span class="icon ${extraClass}" aria-hidden="true">${svg}</span>`;
   }
 
+  function cleanPersonName(raw) {
+    return String(raw || '').replace(/\s*<[^>]+>\s*/g, '').trim();
+  }
+
+  function extractEmail(raw) {
+    const m = String(raw || '').match(/<([^>\s]+@[^>\s]+)>/);
+    return m ? m[1].trim().toLowerCase() : '';
+  }
+
+  function extractDonorEmail(donation) {
+    if (!donation) return '';
+    const fromName = extractEmail(donation.donor_name);
+    if (fromName) return fromName;
+    const fromDesc = String(donation.description || '').match(/\[DonorEmail:\s*([^\]]+)\]/i);
+    return fromDesc ? fromDesc[1].trim().toLowerCase() : '';
+  }
+
   function escapeHtml(value) {
     return String(value ?? '')
       .replace(/&/g, '&amp;')
@@ -374,23 +391,23 @@
 
       const items = [];
       const readIds = getReadIds();
-      const nameLower = (user.name || '').toLowerCase();
+      const myEmail = (user.email || '').trim().toLowerCase();
 
       (requests || []).forEach((req) => {
-        const isDonor = (req.donor_name || '').toLowerCase() === nameLower;
-        const isRequester = (req.requester_name || '').toLowerCase() === nameLower;
+        const isDonor = Boolean(myEmail && extractEmail(req.donor_name) === myEmail);
+        const isRequester = Boolean(myEmail && extractEmail(req.requester_name) === myEmail);
         if (isDonor && (req.status || 'Pending') === 'Pending') {
           items.push({
             id: `req-in-${req.id}-${req.status}`,
             title: `New request for ${req.food_name || 'your donation'}`,
-            meta: `From ${req.requester_name || 'a community member'} • Tap to review`,
+            meta: `From ${cleanPersonName(req.requester_name) || 'a community member'} • Tap to review`,
             href: 'requests.html'
           });
         } else if (isRequester && req.status && req.status !== 'Pending') {
           items.push({
             id: `req-out-${req.id}-${req.status}`,
             title: `Request ${req.status}: ${req.food_name || 'Food'}`,
-            meta: `Donor: ${req.donor_name || 'Member'}`,
+            meta: `Donor: ${cleanPersonName(req.donor_name) || 'Member'}`,
             href: 'requests.html'
           });
         }
@@ -398,14 +415,14 @@
 
       const now = Date.now();
       (donations || []).forEach((don) => {
-        if ((don.donor_name || '').toLowerCase() !== nameLower) return;
+        if (!myEmail || extractDonorEmail(don) !== myEmail) return;
         const exp = don.available_until ? new Date(don.available_until).getTime() : NaN;
         if (!Number.isNaN(exp) && exp > now && exp - now <= 6 * 3600 * 1000) {
           items.push({
             id: `exp-${don.id}`,
             title: `${don.food_name || 'Donation'} expires soon`,
             meta: `Less than 6 hours left in pickup window`,
-            href: 'find-food.html'
+            href: 'dashboard.html'
           });
         }
       });
@@ -461,6 +478,9 @@
   window.HubUI = {
     icon,
     escapeHtml,
+    cleanPersonName,
+    extractEmail,
+    extractDonorEmail,
     toast,
     confirmModal,
     applyTheme,

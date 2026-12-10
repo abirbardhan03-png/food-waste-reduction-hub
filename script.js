@@ -5,6 +5,15 @@
 
 (() => {
   const esc = (v) => (window.HubUI ? window.HubUI.escapeHtml(v) : String(v ?? ''));
+  const cleanName = (v) =>
+    window.HubUI?.cleanPersonName
+      ? window.HubUI.cleanPersonName(v)
+      : String(v ?? '').replace(/\s*<[^>]+>\s*/g, '').trim();
+  const extractEmail = (v) =>
+    window.HubUI?.extractEmail ? window.HubUI.extractEmail(v) : '';
+  const extractDonorEmail = (d) =>
+    window.HubUI?.extractDonorEmail ? window.HubUI.extractDonorEmail(d) : '';
+  const getUserEmail = (u) => (u?.email || '').trim().toLowerCase();
   const toast = (msg, type, title) =>
     window.HubUI ? window.HubUI.toast(msg, type, title) : console.log(`[${type}] ${msg}`);
   const confirmModal = (opts) =>
@@ -54,6 +63,7 @@
     let raw = String(food.description || '');
     let dietary = '';
     let storage = '';
+    let donorEmail = extractEmail(food.donor_name);
 
     const dietMatch = raw.match(/\[Dietary:\s*([^\]]+)\]/i);
     if (dietMatch) {
@@ -65,6 +75,12 @@
     if (storageMatch) {
       storage = storageMatch[1].trim();
       raw = raw.replace(storageMatch[0], '').trim();
+    }
+
+    const emailMatch = raw.match(/\[DonorEmail:\s*([^\]]+)\]/i);
+    if (emailMatch) {
+      if (!donorEmail) donorEmail = emailMatch[1].trim().toLowerCase();
+      raw = raw.replace(emailMatch[0], '').trim();
     }
 
     if (!dietary) {
@@ -79,7 +95,7 @@
       }
     }
 
-    return { cleanDesc: raw, dietary, storage };
+    return { cleanDesc: raw, dietary, storage, donorEmail };
   }
 
   function getExpiryInfo(availableUntil) {
@@ -214,7 +230,7 @@
         </div>
         ${meta.cleanDesc ? `<p class="food-card-desc">${esc(meta.cleanDesc)}</p>` : ''}
         <div class="food-card-footer">
-          <span style="font-size:12.5px;color:var(--text-muted);">By ${esc(food.donor_name || 'Member')}</span>
+          <span style="font-size:12.5px;color:var(--text-muted);">By ${esc(cleanName(food.donor_name) || 'Member')}</span>
           ${actionHtml}
         </div>
       </div>
@@ -242,7 +258,7 @@
       ]);
 
       const activeUser = user || window.HubUI?.currentUser || (await window.HubUI?.syncSessionUser());
-      const myName = (activeUser?.name || '').trim().toLowerCase();
+      const myEmail = getUserEmail(activeUser);
 
       const allDon = donations || [];
       const allReq = requests || [];
@@ -252,7 +268,7 @@
           .map((r) => String(r.donation_id))
       );
       const availableDonations = allDon.filter((d) => {
-        const isOwn = myName && (d.donor_name || '').trim().toLowerCase() === myName;
+        const isOwn = Boolean(myEmail && extractDonorEmail(d) === myEmail);
         return !isOwn && !collectedIds.has(String(d.id)) && !getExpiryInfo(d.available_until).isExpired;
       });
       let meals = 0;
@@ -290,7 +306,7 @@
             <span class="badge ${exp.badgeClass}">${esc(exp.label)}</span>
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-            <span style="font-size:13px;color:var(--text-secondary);">Shared by ${esc(latestActive.donor_name || 'Member')}</span>
+            <span style="font-size:13px;color:var(--text-secondary);">Shared by ${esc(cleanName(latestActive.donor_name) || 'Member')}</span>
             <a href="find-food.html?id=${encodeURIComponent(latestActive.id)}" class="primary-btn btn-sm">Inspect &amp; Request</a>
           </div>
         `;
@@ -441,12 +457,14 @@
           foodImageUrl = pubData.publicUrl;
         }
 
+        const activeUser = user || window.HubUI?.currentUser || (await window.HubUI?.syncSessionUser());
         const dietary = document.getElementById('dietaryTag')?.value || '';
         const storage = document.getElementById('storageNotes')?.value.trim() || '';
         const rawDesc = document.getElementById('description')?.value.trim() || '';
         const metaParts = [];
         if (dietary) metaParts.push(`[Dietary: ${dietary}]`);
         if (storage) metaParts.push(`[Storage: ${storage}]`);
+        if (activeUser?.email) metaParts.push(`[DonorEmail: ${activeUser.email.trim().toLowerCase()}]`);
         const fullDesc = [metaParts.join(' '), rawDesc].filter(Boolean).join('\n');
 
         const { error } = await supabaseClient.from('food_donations').insert([
@@ -459,7 +477,7 @@
             available_until: availableUntil,
             location: locationInput.value.trim(),
             description: fullDesc,
-            donor_name: donorNameInput.value.trim(),
+            donor_name: cleanName(donorNameInput.value),
             phone: phoneInput.value.trim(),
             food_image_url: foodImageUrl
           }
@@ -512,7 +530,7 @@
     let selectedDonation = null;
     let activeRequestedIds = new Set();
     let collectedDonationIds = new Set();
-    let currentUserName = '';
+    let currentUserEmail = '';
 
     const closeFoodModal = () => {
       if (modal) modal.classList.remove('is-open');
@@ -543,7 +561,7 @@
         <div class="food-meta-item">${icon('package')}<span><strong>Quantity:</strong> ${esc(food.quantity || 'N/A')} (${esc(food.food_condition || 'Fresh')})</span></div>
         <div class="food-meta-item">${icon('mapPin')}<span><strong>Pickup Location:</strong> ${esc(food.location || 'Not specified')}</span></div>
         <div class="food-meta-item">${icon('clock')}<span><strong>Prepared:</strong> ${esc(food.prepared_date || 'N/A')} &middot; <strong>Until:</strong> ${esc(formatDateTime(food.available_until))}</span></div>
-        <div class="food-meta-item">${icon('user')}<span><strong>Donor:</strong> ${esc(food.donor_name || 'Community Member')}</span></div>
+        <div class="food-meta-item">${icon('user')}<span><strong>Donor:</strong> ${esc(cleanName(food.donor_name) || 'Community Member')}</span></div>
         ${meta.storage ? `<div class="food-meta-item">${icon('shield')}<span><strong>Storage / Allergens:</strong> ${esc(meta.storage)}</span></div>` : ''}
       `;
       const locTools = document.getElementById('modalLocationTools');
@@ -577,8 +595,9 @@
       const submitBtn = document.getElementById('modalSubmitReqBtn');
       const alreadyRequested = activeRequestedIds.has(String(food.id));
       const isCollected = collectedDonationIds.has(String(food.id));
-      const isOwnDonation =
-        currentUserName && (food.donor_name || '').trim().toLowerCase() === currentUserName;
+      const isOwnDonation = Boolean(
+        currentUserEmail && extractDonorEmail(food) === currentUserEmail
+      );
       if (submitBtn) {
         if (isOwnDonation) {
           submitBtn.disabled = true;
@@ -641,15 +660,24 @@
         submitBtn.textContent = 'Submitting...';
 
         try {
+          const donorMeta = parseDonationMeta(selectedDonation);
+          const reqEmail = getUserEmail(user);
+          const requesterIdentity = reqEmail
+            ? `${cleanName(user.name)} <${reqEmail}>`
+            : cleanName(user.name);
+          const donorIdentity = donorMeta.donorEmail
+            ? `${cleanName(selectedDonation.donor_name)} <${donorMeta.donorEmail}>`
+            : cleanName(selectedDonation.donor_name);
+
           const { data: inserted, error } = await supabaseClient
             .from('food_requests')
             .insert([
               {
                 donation_id: selectedDonation.id,
                 food_name: selectedDonation.food_name,
-                requester_name: user.name,
+                requester_name: requesterIdentity,
                 requester_phone: phone,
-                donor_name: selectedDonation.donor_name,
+                donor_name: donorIdentity,
                 status: 'Pending'
               }
             ])
@@ -665,11 +693,11 @@
             const msgParts = [];
             if (portions) msgParts.push(`Requested: ${portions}`);
             if (note) msgParts.push(note);
-            addChatMessage(inserted.id, user.name, msgParts.join(' — '));
+            addChatMessage(inserted.id, cleanName(user.name), msgParts.join(' — '));
           }
 
           activeRequestedIds.add(String(selectedDonation.id));
-          toast(`Request sent to ${selectedDonation.donor_name || 'donor'}. Track it on Requests.`, 'success', 'Request Sent');
+          toast(`Request sent to ${cleanName(selectedDonation.donor_name) || 'donor'}. Track it on Requests.`, 'success', 'Request Sent');
           reqForm.reset();
           closeFoodModal();
         } finally {
@@ -690,8 +718,9 @@
         const meta = parseDonationMeta(food);
         const exp = getExpiryInfo(food.available_until);
         const isCollected = collectedDonationIds.has(String(food.id));
-        const isOwn =
-          currentUserName && (food.donor_name || '').trim().toLowerCase() === currentUserName;
+        const isOwn = Boolean(
+          currentUserEmail && extractDonorEmail(food) === currentUserEmail
+        );
 
         if (isOwn) return false;
 
@@ -699,7 +728,7 @@
           !q ||
           (food.food_name || '').toLowerCase().includes(q) ||
           (food.location || '').toLowerCase().includes(q) ||
-          (food.donor_name || '').toLowerCase().includes(q);
+          cleanName(food.donor_name).toLowerCase().includes(q);
 
         const matchCat = cat === 'All' || food.category === cat;
         const matchDiet = diet === 'All' || meta.dietary.toLowerCase() === diet.toLowerCase();
@@ -784,8 +813,8 @@
         window.HubUI?.currentUser ? Promise.resolve(window.HubUI.currentUser) : window.HubUI?.syncSessionUser()
       ]);
 
-      const myName = (user?.name || '').trim().toLowerCase();
-      currentUserName = myName;
+      const myEmail = getUserEmail(user);
+      currentUserEmail = myEmail;
       collectedDonationIds.clear();
       activeRequestedIds.clear();
 
@@ -795,8 +824,8 @@
           collectedDonationIds.add(String(r.donation_id));
         }
         if (
-          myName &&
-          (r.requester_name || '').trim().toLowerCase() === myName &&
+          myEmail &&
+          extractEmail(r.requester_name) === myEmail &&
           ['Pending', 'Accepted', 'Ready for Pickup'].includes(r.status || 'Pending')
         ) {
           activeRequestedIds.add(String(r.donation_id));
@@ -955,11 +984,11 @@
 
     function renderRequests() {
       const statusVal = statusFilter?.value || 'All';
-      const myName = (currentUser?.name || '').trim().toLowerCase();
+      const myEmail = getUserEmail(currentUser);
 
       const filtered = allUserRequests.filter((req) => {
-        const isDonor = (req.donor_name || '').trim().toLowerCase() === myName;
-        const isRequester = (req.requester_name || '').trim().toLowerCase() === myName;
+        const isDonor = Boolean(myEmail && extractEmail(req.donor_name) === myEmail);
+        const isRequester = Boolean(myEmail && extractEmail(req.requester_name) === myEmail);
         const matchRole =
           activeRole === 'all' ||
           (activeRole === 'incoming' && isDonor) ||
@@ -982,8 +1011,8 @@
 
       filtered.forEach((req) => {
         const status = req.status || 'Pending';
-        const isDonor = (req.donor_name || '').trim().toLowerCase() === myName;
-        const isRequester = (req.requester_name || '').trim().toLowerCase() === myName;
+        const isDonor = Boolean(myEmail && extractEmail(req.donor_name) === myEmail);
+        const isRequester = Boolean(myEmail && extractEmail(req.requester_name) === myEmail);
         const showPinDigits = !isDonor || isRequester;
         const badgeCls =
           status === 'Collected' || status === 'Accepted'
@@ -1027,7 +1056,7 @@
           ${buildTimelineHtml(status)}
 
           <div class="food-meta-list">
-            <div class="food-meta-item">${icon('user')}<span><strong>Requester:</strong> ${esc(req.requester_name || 'Unknown')} &middot; <strong>Donor:</strong> ${esc(req.donor_name || 'Unknown')}</span></div>
+            <div class="food-meta-item">${icon('user')}<span><strong>Requester:</strong> ${esc(cleanName(req.requester_name) || 'Unknown')} &middot; <strong>Donor:</strong> ${esc(cleanName(req.donor_name) || 'Unknown')}</span></div>
             <div class="food-meta-item">${icon('phone')}<span><strong>Contact:</strong> ${esc(req.requester_phone || 'Not provided')}</span></div>
           </div>
 
@@ -1055,7 +1084,7 @@
         card.querySelector('[data-action="reject"]')?.addEventListener('click', async () => {
           const ok = await confirmModal({
             title: 'Decline Request',
-            message: `Decline ${req.requester_name}'s request for ${req.food_name}?`,
+            message: `Decline ${cleanName(req.requester_name)}'s request for ${req.food_name}?`,
             confirmText: 'Decline',
             variant: 'danger'
           });
@@ -1128,11 +1157,14 @@
         return;
       }
 
-      const myName = (currentUser.name || '').trim().toLowerCase();
+      const myEmail = getUserEmail(currentUser);
       allUserRequests = (data || []).filter(
         (r) =>
-          (r.donor_name || '').trim().toLowerCase() === myName ||
-          (r.requester_name || '').trim().toLowerCase() === myName
+          Boolean(
+            myEmail &&
+              (extractEmail(r.donor_name) === myEmail ||
+                extractEmail(r.requester_name) === myEmail)
+          )
       );
       renderRequests();
     }
@@ -1184,18 +1216,21 @@
     }
 
     dashName.textContent = user.name;
-    const myName = (user.name || '').trim().toLowerCase();
+    const myEmail = getUserEmail(user);
 
     const [{ data: allDon }, { data: allReq }] = await Promise.all([
       supabaseClient.from('food_donations').select('*').order('id', { ascending: false }),
       supabaseClient.from('food_requests').select('*').order('id', { ascending: false })
     ]);
 
-    const myDon = (allDon || []).filter((d) => (d.donor_name || '').trim().toLowerCase() === myName);
+    const myDon = (allDon || []).filter((d) => Boolean(myEmail && extractDonorEmail(d) === myEmail));
     const myReq = (allReq || []).filter(
       (r) =>
-        (r.requester_name || '').trim().toLowerCase() === myName ||
-        (r.donor_name || '').trim().toLowerCase() === myName
+        Boolean(
+          myEmail &&
+            (extractEmail(r.requester_name) === myEmail ||
+              extractEmail(r.donor_name) === myEmail)
+        )
     );
 
     let meals = 0;
@@ -1330,7 +1365,7 @@
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px;padding:12px 14px;border-radius:12px;background:var(--surface-raised);border:1px solid var(--border);">
             <div style="min-width:0;flex:1 1 160px;">
               <strong style="display:block;font-size:14px;">${esc(r.food_name)}</strong>
-              <span style="font-size:12.5px;color:var(--text-muted);">${esc(r.requester_name)} &rarr; ${esc(r.donor_name)}</span>
+              <span style="font-size:12.5px;color:var(--text-muted);">${esc(cleanName(r.requester_name))} &rarr; ${esc(cleanName(r.donor_name))}</span>
             </div>
             <span class="badge badge-neutral">${esc(r.status || 'Pending')}</span>
           </div>
@@ -1361,12 +1396,14 @@
 
       allDon.forEach((d) => {
         meals += parseMealsCount(d.quantity);
-        if (d.donor_name) contributors.add(d.donor_name.trim().toLowerCase());
+        const donKey = extractDonorEmail(d) || cleanName(d.donor_name).toLowerCase();
+        if (donKey) contributors.add(donKey);
         const cat = d.category || 'Other';
         catCounts[cat] = (catCounts[cat] || 0) + 1;
       });
       allReq.forEach((r) => {
-        if (r.requester_name) contributors.add(r.requester_name.trim().toLowerCase());
+        const reqKey = extractEmail(r.requester_name) || cleanName(r.requester_name).toLowerCase();
+        if (reqKey) contributors.add(reqKey);
       });
 
       const collected = allReq.filter((r) => r.status === 'Collected').length;
@@ -1710,16 +1747,19 @@
         if (profileBadgesEl && typeof supabaseClient !== 'undefined') {
           (async () => {
             try {
-              const myName = (user.name || '').trim().toLowerCase();
+              const myEmail = getUserEmail(user);
               const [{ data: dons }, { data: reqs }] = await Promise.all([
-                supabaseClient.from('food_donations').select('donor_name, quantity'),
+                supabaseClient.from('food_donations').select('donor_name, quantity, description'),
                 supabaseClient.from('food_requests').select('donor_name, requester_name, status')
               ]);
-              const myDon = (dons || []).filter((d) => (d.donor_name || '').trim().toLowerCase() === myName);
+              const myDon = (dons || []).filter((d) => Boolean(myEmail && extractDonorEmail(d) === myEmail));
               const myReq = (reqs || []).filter(
                 (r) =>
-                  (r.donor_name || '').trim().toLowerCase() === myName ||
-                  (r.requester_name || '').trim().toLowerCase() === myName
+                  Boolean(
+                    myEmail &&
+                      (extractEmail(r.donor_name) === myEmail ||
+                        extractEmail(r.requester_name) === myEmail)
+                  )
               );
               let meals = 0;
               myDon.forEach((d) => { meals += parseMealsCount(d.quantity); });
@@ -1860,7 +1900,7 @@
                   <td><strong>${esc(d.food_name)}</strong></td>
                   <td>${esc(d.category)}</td>
                   <td>${esc(d.quantity)}</td>
-                  <td>${esc(d.donor_name)}</td>
+                  <td>${esc(cleanName(d.donor_name))}</td>
                   <td>${esc(d.location)}</td>
                   <td>${esc(formatDateTime(d.available_until))}</td>
                   <td><button type="button" class="danger-btn btn-sm" data-del-don="${esc(d.id)}">Remove</button></td>
@@ -1902,8 +1942,8 @@
                 <tr>
                   <td>#${esc(r.id)}</td>
                   <td><strong>${esc(r.food_name)}</strong></td>
-                  <td>${esc(r.requester_name)}</td>
-                  <td>${esc(r.donor_name)}</td>
+                  <td>${esc(cleanName(r.requester_name))}</td>
+                  <td>${esc(cleanName(r.donor_name))}</td>
                   <td><span class="badge badge-neutral">${esc(r.status || 'Pending')}</span></td>
                   <td>
                     <select class="admin-status-select" data-req-id="${esc(r.id)}" style="width:auto;padding:6px 10px;">
@@ -1937,17 +1977,23 @@
       const contribBody = document.getElementById('adminContributorsBody');
       if (contribBody) {
         const statsMap = new Map();
-        const touch = (rawName) => {
-          const clean = String(rawName || '').trim();
-          if (!clean) return null;
-          const key = clean.toLowerCase();
+        const touch = (rawName, emailOverride = '') => {
+          const display = cleanName(rawName);
+          const emailKey = emailOverride || extractEmail(rawName);
+          if (!display && !emailKey) return null;
+          const key = emailKey || display.toLowerCase();
           if (!statsMap.has(key)) {
-            statsMap.set(key, { name: clean, donations: 0, requests: 0, collected: 0 });
+            statsMap.set(key, {
+              name: emailKey ? `${display || 'Member'} (${emailKey})` : display,
+              donations: 0,
+              requests: 0,
+              collected: 0
+            });
           }
           return statsMap.get(key);
         };
         donations.forEach((d) => {
-          const rec = touch(d.donor_name);
+          const rec = touch(d.donor_name, extractDonorEmail(d));
           if (rec) rec.donations += 1;
         });
         requests.forEach((r) => {
