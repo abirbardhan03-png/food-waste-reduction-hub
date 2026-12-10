@@ -1857,6 +1857,47 @@
           btn.disabled = false;
         }
       });
+
+      const passwordForm = document.getElementById('profilePasswordForm');
+      if (passwordForm) {
+        passwordForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const newPass = document.getElementById('profileNewPassword')?.value || '';
+          const confirmPass = document.getElementById('profileConfirmPassword')?.value || '';
+          const pwMsgEl = document.getElementById('profilePasswordMessage');
+          const pwBtn = document.getElementById('profilePasswordBtn');
+
+          if (!user) {
+            setInlineBanner(pwMsgEl, 'Please sign in first to change your password.', 'error');
+            return;
+          }
+          if (newPass.length < 6) {
+            setInlineBanner(pwMsgEl, 'New password must be at least 6 characters.', 'error');
+            return;
+          }
+          if (newPass !== confirmPass) {
+            setInlineBanner(pwMsgEl, 'Passwords do not match.', 'error');
+            return;
+          }
+
+          pwBtn.disabled = true;
+          setInlineBanner(pwMsgEl, 'Updating password...', 'info');
+          try {
+            const { error } = await supabaseClient.auth.updateUser({ password: newPass });
+            if (error) {
+              setInlineBanner(pwMsgEl, error.message, 'error');
+              return;
+            }
+            passwordForm.reset();
+            setInlineBanner(pwMsgEl, 'Password updated successfully.', 'success');
+            toast('Your password has been updated.', 'success');
+          } catch (err) {
+            setInlineBanner(pwMsgEl, err.message || 'Could not update password.', 'error');
+          } finally {
+            pwBtn.disabled = false;
+          }
+        });
+      }
     }
 
     // Logout buttons (Profile & Admin)

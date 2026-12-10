@@ -111,24 +111,59 @@
           <div id="profileMessage" class="inline-banner" role="status"></div>
         </div>
 
-        <div class="panel-card">
-          <div class="panel-card-header">
-            <h3>Community Milestones</h3>
-          </div>
-          <p style="font-size:14px;color:var(--text-secondary);margin-bottom:18px;">
-            Badges unlock automatically as you list surplus food, complete pickups, and support neighbors.
-          </p>
-          <div id="profileBadges" class="milestone-grid">
-            <span class="milestone-chip">First Share</span>
-            <span class="milestone-chip">5+ Meals Rescued</span>
-            <span class="milestone-chip">Verified Handover</span>
-            <span class="milestone-chip">Zero-Waste Champion</span>
+        <div style="display:flex;flex-direction:column;gap:20px;">
+          <div class="panel-card">
+            <div class="panel-card-header">
+              <h3>Change Password</h3>
+              <span class="badge badge-neutral">Security</span>
+            </div>
+
+            <form id="profilePasswordForm" novalidate>
+              <div class="form-group">
+                <label for="profileNewPassword">New Password</label>
+                <div class="password-field">
+                  <input type="password" id="profileNewPassword" placeholder="Min. 6 characters" autocomplete="new-password" required>
+                  <button type="button" class="password-toggle" data-toggle-password="profileNewPassword" aria-label="Show new password">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="profileConfirmPassword">Confirm New Password</label>
+                <div class="password-field">
+                  <input type="password" id="profileConfirmPassword" placeholder="Repeat new password" autocomplete="new-password" required>
+                  <button type="button" class="password-toggle" data-toggle-password="profileConfirmPassword" aria-label="Show confirm password">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <button type="submit" id="profilePasswordBtn" class="secondary-btn">Update Password</button>
+            </form>
+
+            <div id="profilePasswordMessage" class="inline-banner" role="status"></div>
           </div>
 
-          <div style="margin-top:28px;padding-top:20px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:10px;">
-            <a href="dashboard.html" class="secondary-btn btn-sm">Open Dashboard</a>
-            <a href="requests.html" class="secondary-btn btn-sm">Manage Requests</a>
-            <a href="donate.html" class="primary-btn btn-sm">Donate Food</a>
+          <div class="panel-card">
+            <div class="panel-card-header">
+              <h3>Community Milestones</h3>
+            </div>
+            <p style="font-size:14px;color:var(--text-secondary);margin-bottom:18px;">
+              Badges unlock automatically as you list surplus food, complete pickups, and support neighbors.
+            </p>
+            <div id="profileBadges" class="milestone-grid">
+              <span class="milestone-chip">First Share</span>
+              <span class="milestone-chip">5+ Meals Rescued</span>
+              <span class="milestone-chip">Verified Handover</span>
+              <span class="milestone-chip">Zero-Waste Champion</span>
+            </div>
+
+            <div style="margin-top:28px;padding-top:20px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:10px;">
+              <a href="dashboard.html" class="secondary-btn btn-sm">Open Dashboard</a>
+              <a href="requests.html" class="secondary-btn btn-sm">Manage Requests</a>
+              <a href="donate.html" class="primary-btn btn-sm">Donate Food</a>
+            </div>
           </div>
         </div>
       </div>
