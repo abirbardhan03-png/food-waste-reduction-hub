@@ -1,221 +1,203 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="en" data-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Find Food | FoodWaste Hub</title>
-
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Find Food | FoodWaste Hub</title>
+  <meta name="description" content="Browse live surplus meals, bakery batches, and fresh produce available for pickup near you.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2308130e'/%3E%3Cpath d='M14 23a6 6 0 0 1-1-11.9C17.8 10.2 19 9.7 21 7.5c.9 1.8 1.6 3.7 1.6 6.8 0 4.8-3.9 8.7-8.6 8.7Z' fill='none' stroke='%2377d69a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#08130e">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-    <!-- Navigation -->
-    <header class="navbar">
+  <header class="site-navbar">
+    <div class="navbar-inner">
+      <a class="logo" href="index.html" aria-label="FoodWaste Hub home">
+        <span class="logo-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+        </span>
+        <span>FoodWaste</span> Hub
+      </a>
+      <button class="site-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="siteNavigation">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="site-nav" id="siteNavigation" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="find-food.html">Find Food</a>
+        <a href="donate.html">Donate Food</a>
+        <a href="requests.html">Requests</a>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="impact.html">Impact</a>
+        <a href="profile.html">Profile</a>
+      </nav>
+      <div class="site-nav-actions">
+        <div class="nav-auth-links">
+          <a href="login.html" class="login-btn">Login</a>
+          <a href="register.html" class="register-btn">Create account</a>
+        </div>
+        <a href="donate.html" class="donate-btn">Donate food</a>
+      </div>
+    </div>
+  </header>
 
-        <div class="logo">
-            🌱 <span>FoodWaste</span> Hub
+  <section class="page-header">
+    <div class="container page-header-flex">
+      <div>
+        <span class="eyebrow">Discover Community Surplus</span>
+        <h1>Good Food Should <em>Never Go to Waste</em></h1>
+        <p>Filter live surplus meals, bakery batches, and fresh produce near you. Open any listing to review storage details and request a pickup.</p>
+      </div>
+      <a href="donate.html" class="primary-btn">Share Surplus Food</a>
+    </div>
+  </section>
+
+  <main class="section">
+    <div class="container">
+      <!-- Filter Toolbar -->
+      <div class="filter-toolbar" aria-label="Filter available donations">
+        <div class="filter-row">
+          <div class="input-with-icon">
+            <span class="icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </span>
+            <input type="text" id="searchFood" placeholder="Search food, neighborhood, or donor...">
+          </div>
+
+          <select id="dietaryFilter" aria-label="Filter by dietary tag">
+            <option value="All">All Dietary Types</option>
+            <option value="Vegetarian">Vegetarian</option>
+            <option value="Vegan">Vegan</option>
+            <option value="Non-Veg">Non-Veg</option>
+            <option value="Packaged">Sealed / Packaged</option>
+          </select>
+
+          <select id="urgencyFilter" aria-label="Filter by freshness window">
+            <option value="Active">Active Listings</option>
+            <option value="Expiring">Expiring Soon (&lt; 24h)</option>
+            <option value="All">Include Expired &amp; Collected</option>
+          </select>
+
+          <select id="sortFilter" aria-label="Sort listings">
+            <option value="newest">Sort: Newest First</option>
+            <option value="expiring">Sort: Expiring Soonest</option>
+            <option value="title">Sort: Name (A–Z)</option>
+          </select>
         </div>
 
-        <nav>
-            <a href="index.html">Home</a>
-            <a href="index.html#about">About</a>
-            <a href="index.html#how-it-works">How It Works</a>
-            <a href="index.html#tips">Tips</a>
-            <a href="requests.html">📋 Requests</a>
-        </nav>
-
-        <div class="nav-buttons">
-            <a href="#" class="login-btn">Login</a>
-            <a href="donate.html" class="donate-btn">Donate Food</a>
+        <div class="filter-pills" id="categoryPills" role="group" aria-label="Filter by category">
+          <button type="button" class="pill-btn is-active" data-category="All">All Categories</button>
+          <button type="button" class="pill-btn" data-category="Cooked Food">Cooked Food</button>
+          <button type="button" class="pill-btn" data-category="Bakery">Bakery</button>
+          <button type="button" class="pill-btn" data-category="Fruits">Fruits</button>
+          <button type="button" class="pill-btn" data-category="Vegetables">Vegetables</button>
+          <button type="button" class="pill-btn" data-category="Packaged Food">Packaged Food</button>
+          <button type="button" class="pill-btn" data-category="Other">Other</button>
         </div>
+        <select id="categoryFilter" class="sr-only" aria-hidden="true">
+          <option value="All">All</option>
+          <option value="Cooked Food">Cooked Food</option>
+          <option value="Bakery">Bakery</option>
+          <option value="Fruits">Fruits</option>
+          <option value="Vegetables">Vegetables</option>
+          <option value="Packaged Food">Packaged Food</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
 
-    </header>
+      <div class="results-bar">
+        <h2>Available Near You</h2>
+        <span id="foodCount" class="results-count">Loading donations...</span>
+      </div>
 
+      <div id="foodGrid" class="food-grid">
+        <div class="skeleton-card"><div class="skeleton-box skeleton-media"></div><div class="skeleton-box skeleton-line"></div><div class="skeleton-box skeleton-line short"></div></div>
+        <div class="skeleton-card"><div class="skeleton-box skeleton-media"></div><div class="skeleton-box skeleton-line"></div><div class="skeleton-box skeleton-line short"></div></div>
+        <div class="skeleton-card"><div class="skeleton-box skeleton-media"></div><div class="skeleton-box skeleton-line"></div><div class="skeleton-box skeleton-line short"></div></div>
+      </div>
 
-    <!-- Page Header -->
-    <section class="find-header">
-
-        <div class="find-header-content">
-
-            <span>🔎 FIND AVAILABLE FOOD</span>
-
-            <h1>
-                Good Food Should
-                <strong>Never Go to Waste.</strong>
-            </h1>
-
-            <p>
-                Discover surplus food available in your community
-                and give it a second chance.
-            </p>
-
+      <div id="emptyState" class="empty-state" style="display:none;">
+        <div class="empty-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
         </div>
+        <h3>No Matching Food Listings</h3>
+        <p>Try clearing your search or switching filters, or list surplus food from your own kitchen.</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button type="button" id="resetFiltersBtn" class="secondary-btn btn-sm">Reset Filters</button>
+          <a href="donate.html" class="primary-btn btn-sm">Donate Food</a>
+        </div>
+      </div>
+    </div>
+  </main>
 
-    </section>
+  <!-- Food Detail & Request Modal -->
+  <div id="foodDetailModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalFoodTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span id="modalFoodBadges" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"></span>
+          <h2 id="modalFoodTitle">Food Details</h2>
+        </div>
+        <button type="button" class="icon-btn" id="closeFoodModalBtn" aria-label="Close food details">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
 
+      <img id="modalFoodMedia" class="modal-media" src="" alt="Food donation photo" style="display:none;">
 
-    <!-- Search and Filter -->
-    <section class="find-section">
+      <div id="modalFoodMeta" class="food-meta-list" style="margin-bottom:14px;"></div>
+      <div id="modalLocationTools" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;"></div>
+      <p id="modalFoodDesc" style="font-size:14px;color:var(--text-secondary);margin-bottom:18px;"></p>
 
-        <div class="find-container">
-
-            <div class="search-box">
-
-                <div class="search-input">
-
-                    <span>🔎</span>
-
-                    <input
-                        type="text"
-                        id="searchFood"
-                        placeholder="Search food or location..."
-                    >
-
-                </div>
-
-
-                <select id="categoryFilter">
-
-                    <option value="All">
-                        All Categories
-                    </option>
-
-                    <option value="Cooked Food">
-                        Cooked Food
-                    </option>
-
-                    <option value="Bakery">
-                        Bakery
-                    </option>
-
-                    <option value="Fruits">
-                        Fruits
-                    </option>
-
-                    <option value="Vegetables">
-                        Vegetables
-                    </option>
-
-                    <option value="Packaged Food">
-                        Packaged Food
-                    </option>
-
-                    <option value="Other">
-                        Other
-                    </option>
-
-                </select>
-
+      <div style="padding-top:16px;border-top:1px solid var(--border);">
+        <h3 style="font-size:15px;font-weight:700;margin-bottom:12px;">Request This Pickup</h3>
+        <form id="modalRequestForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="reqPhone">Your Contact Number *</label>
+              <input type="tel" id="reqPhone" placeholder="Phone for pickup coordination" required>
             </div>
-
-
-            <!-- Food Results -->
-
-            <div class="results-heading">
-
-                <div>
-                    <span>AVAILABLE DONATIONS</span>
-
-                    <h2>
-                        Food Near You 🍱
-                    </h2>
-                </div>
-
-                <p id="foodCount">
-                    0 donations
-                </p>
-
+            <div class="form-group">
+              <label for="reqPortions">Portions / Quantity Needed</label>
+              <input type="text" id="reqPortions" placeholder="e.g. 2 meals or full batch" value="Full available portion">
             </div>
-
-
-            <div
-                class="food-grid"
-                id="foodGrid"
-            >
-                <!-- Donations will appear here -->
+          </div>
+          <div class="form-group">
+            <label for="reqNote">Optional Pickup Note</label>
+            <input type="text" id="reqNote" placeholder="e.g. Can arrive in 25 minutes">
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="ghost-btn btn-sm" id="shareFoodModalBtn">Copy Share Link</button>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button type="button" class="ghost-btn btn-sm" id="cancelFoodModalBtn">Close</button>
+              <button type="submit" id="modalSubmitReqBtn" class="primary-btn btn-sm">Submit Pickup Request</button>
             </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
 
+  <footer>
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <div class="footer-logo">FoodWaste Hub</div>
+        <p>Reducing food waste. Strengthening local communities.</p>
+      </div>
+      <div class="footer-links">
+        <a href="index.html">Home</a>
+        <a href="donate.html">Donate Food</a>
+        <a href="requests.html">Requests</a>
+        <a href="impact.html">Impact</a>
+      </div>
+      <p class="copyright">&copy; 2026 FoodWaste Hub. All rights reserved.</p>
+    </div>
+  </footer>
 
-            <!-- Empty State -->
-
-            <div
-                class="empty-state"
-                id="emptyState"
-            >
-
-                <div class="empty-icon">
-                    🍽️
-                </div>
-
-                <h3>
-                    No Food Donations Yet
-                </h3>
-
-                <p>
-                    There are currently no matching food donations.
-                    Be the first person to share food!
-                </p>
-
-                <a
-                    href="donate.html"
-                    class="primary-btn"
-                >
-                    🍱 Donate Food
-                </a>
-
-            </div>
-
-        </div>
-
-    </section>
-
-
-    <!-- Footer -->
-
-    <footer>
-
-        <div class="footer-logo">
-            🌱 FoodWaste Hub
-        </div>
-
-        <p>
-            Reducing food waste. Building better communities.
-        </p>
-
-        <div class="footer-links">
-
-            <a href="index.html">
-                Home
-            </a>
-
-            <a href="index.html#about">
-                About
-            </a>
-
-            <a href="index.html#how-it-works">
-                How It Works
-            </a>
-
-            <a href="index.html#tips">
-                Tips
-            </a>
-
-        </div>
-
-        <p class="copyright">
-            © 2026 Food Waste Reduction Hub. All rights reserved.
-        </p>
-
-    </footer>
-
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase.js"></script>
-<script src="script.js?v=3"></script>
-
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase.js"></script>
+  <script src="site-upgrade.js"></script>
+  <script src="script.js"></script>
 </body>
-
 </html>

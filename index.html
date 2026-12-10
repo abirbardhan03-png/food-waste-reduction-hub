@@ -1,356 +1,338 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Food Waste Reduction Hub</title>
-
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FoodWaste Hub — Share Surplus Food, Strengthen Communities</title>
+  <meta name="description" content="Connect surplus food from homes, kitchens, and local venues with neighbors who need it — safely, swiftly, and with verified pickup tracking.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2308130e'/%3E%3Cpath d='M14 23a6 6 0 0 1-1-11.9C17.8 10.2 19 9.7 21 7.5c.9 1.8 1.6 3.7 1.6 6.8 0 4.8-3.9 8.7-8.6 8.7Z' fill='none' stroke='%2377d69a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#08130e">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-    <!-- Navigation -->
-    <header class="navbar">
-        <div class="logo">
-            🌱 <span>FoodWaste</span> Hub
+  <header class="site-navbar">
+    <div class="navbar-inner">
+      <a class="logo" href="index.html" aria-label="FoodWaste Hub home">
+        <span class="logo-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+        </span>
+        <span>FoodWaste</span> Hub
+      </a>
+
+      <button class="site-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="siteNavigation">
+        <span></span><span></span><span></span>
+      </button>
+
+      <nav class="site-nav" id="siteNavigation" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="find-food.html">Find Food</a>
+        <a href="donate.html">Donate Food</a>
+        <a href="requests.html">Requests</a>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="impact.html">Impact</a>
+        <a href="profile.html">Profile</a>
+      </nav>
+
+      <div class="site-nav-actions">
+        <div class="nav-auth-links">
+          <a href="login.html" class="login-btn">Login</a>
+          <a href="register.html" class="register-btn">Create account</a>
         </div>
+        <a href="donate.html" class="donate-btn">
+          Donate food
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+        </a>
+      </div>
+    </div>
+  </header>
 
-        <nav>
-            <a href="#home">Home</a>
-            <a href="#about">About</a>
-            <a href="#how-it-works">How It Works</a>
-            <a href="#tips">Tips</a>
-            <a href="requests.html"> Requests</a>
-            <a href="dashboard.html"> Dashboard</a>
-            <a href="impact.html"> Impact</a>
-        </nav>
-
-        <div class="nav-buttons">
-            <a href="login.html" class="login-btn">🔐 Login</a>
-            <a href="register.html" class="register-btn">🌱 Register</a>
-            <a href="#" id="logoutBtn" class="logout-btn">🚪 Logout</a>
-            <a href="donate.html" class="donate-btn">Donate Food</a>
-            <a href="profile.html" id="profileBtn" class="profile-btn">👤 Profile</a>
-        </div>
-    </header>
-
-
-    <!-- Hero Section -->
+  <main>
+    <!-- Hero -->
     <section class="hero" id="home">
-
+      <div class="container hero-grid">
         <div class="hero-content">
+          <span class="eyebrow">Community Food Rescue</span>
+          <h1>
+            Reduce Waste.<br>
+            <em>Share Food.</em><br>
+            Make an Impact.
+          </h1>
+          <p>
+            FoodWaste Hub connects surplus meals from homes, kitchens, and local venues with neighbors and organizations who can put them to good use — safely, swiftly, and with dignity.
+          </p>
 
-            <div class="badge">
-                🌿 Together for a Zero-Waste Future
+          <div class="hero-buttons">
+            <a href="donate.html" class="primary-btn">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+              Donate Surplus Food
+            </a>
+            <a href="find-food.html" class="secondary-btn">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              Browse Available Food
+            </a>
+          </div>
+
+          <div class="hero-stats" aria-label="Live community impact metrics">
+            <div class="hero-stat">
+              <h3 id="homeMealsSaved">—</h3>
+              <p>Estimated Meals Shared</p>
             </div>
+            <div class="hero-stat">
+              <h3 id="homeTotalDonations">—</h3>
+              <p>Donations Listed</p>
+            </div>
+            <div class="hero-stat">
+              <h3 id="homeFulfilled">—</h3>
+              <p>Pickups Completed</p>
+            </div>
+          </div>
+        </div>
 
-            <h1>
-                Reduce Waste.<br>
-                <span>Share Food.</span><br>
-                Make an Impact.
-            </h1>
-
-            <p>
-                Food Waste Reduction Hub connects surplus food with
-                people who need it, helping communities reduce waste
-                and create a sustainable future.
+        <aside class="hero-showcase" aria-label="Live rescue snapshot">
+          <div class="showcase-header">
+            <span class="live-pill"><span class="live-dot"></span> Live Community Feed</span>
+            <a href="find-food.html" class="ghost-btn btn-sm">Explore all</a>
+          </div>
+          <div id="homeShowcaseFeatured" class="showcase-card">
+            <div class="showcase-row">
+              <div class="showcase-item">
+                <div class="showcase-icon">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+                </div>
+                <div>
+                  <strong style="display:block;font-size:15px;">Fresh Community Listings</strong>
+                  <span style="font-size:13px;color:var(--text-muted);">Synced in real time from Supabase</span>
+                </div>
+              </div>
+              <span class="badge badge-green">Active</span>
+            </div>
+            <p style="font-size:13.5px;color:var(--text-secondary);">
+              Verified pickup windows, dietary labels, and 4-digit handover codes ensure every meal reaches someone safely.
             </p>
-
-            <div class="hero-buttons">
-                <a href="donate.html" class="primary-btn">
-    🍱 Donate Food
-</a>
-
-                <a href="find-food.html" class="secondary-btn">🔎 Find Food</a>
+          </div>
+          <div class="showcase-metrics">
+            <div class="mini-metric">
+              <strong id="homeKgSaved">— kg</strong>
+              <span>Food Diverted</span>
             </div>
-
-            <div class="hero-stats">
-
-                <div>
-                    <h3>1,250+</h3>
-                    <p>Meals Saved</p>
-                </div>
-
-                <div>
-                    <h3>350+</h3>
-                    <p>Donations</p>
-                </div>
-
-                <div>
-                    <h3>500+</h3>
-                    <p>People Helped</p>
-                </div>
-
+            <div class="mini-metric">
+              <strong id="homeCo2Saved">— kg</strong>
+              <span>Est. CO₂e Avoided</span>
             </div>
-
-        </div>
-
-
-        <!-- Hero Visual -->
-        <div class="hero-visual">
-
-            <div class="circle"></div>
-
-            <div class="food-card main-card">
-                <div class="food-icon">🥗</div>
-
-                <div>
-                    <h3>Fresh Food</h3>
-                    <p>Available for donation</p>
-                </div>
-
-                <span class="available">
-                    ● Available
-                </span>
-            </div>
-
-            <div class="floating-card card-one">
-                🍎
-                <div>
-                    <strong>25 kg</strong>
-                    <small>Food Saved</small>
-                </div>
-            </div>
-
-            <div class="floating-card card-two">
-                ♻️
-                <div>
-                    <strong>Zero Waste</strong>
-                    <small>Better Future</small>
-                </div>
-            </div>
-
-        </div>
-
+          </div>
+        </aside>
+      </div>
     </section>
 
+    <!-- Live Surplus Strip -->
+    <section class="section" id="live-surplus">
+      <div class="container">
+        <div class="results-bar">
+          <div>
+            <span class="eyebrow">Fresh Surplus Near You</span>
+            <h2 style="margin-top:10px;">Available <em>Right Now</em></h2>
+          </div>
+          <a href="find-food.html" class="secondary-btn btn-sm">View all donations</a>
+        </div>
+        <div id="homeLiveFeed" class="food-grid">
+          <div class="skeleton-card"><div class="skeleton-box skeleton-media"></div><div class="skeleton-box skeleton-line"></div><div class="skeleton-box skeleton-line short"></div></div>
+          <div class="skeleton-card"><div class="skeleton-box skeleton-media"></div><div class="skeleton-box skeleton-line"></div><div class="skeleton-box skeleton-line short"></div></div>
+          <div class="skeleton-card"><div class="skeleton-box skeleton-media"></div><div class="skeleton-box skeleton-line"></div><div class="skeleton-box skeleton-line short"></div></div>
+        </div>
+      </div>
+    </section>
 
-    <!-- About Section -->
-    <section class="about" id="about">
-
+    <!-- About -->
+    <section class="section section-alt" id="about">
+      <div class="container">
         <div class="section-heading">
-            <span>ABOUT US</span>
-
-            <h2>
-                Turning Extra Food Into
-                <strong>Positive Impact</strong>
-            </h2>
-
-            <p>
-                Our platform makes it easier for individuals, restaurants,
-                organizations and communities to share surplus food instead
-                of throwing it away.
-            </p>
+          <span class="eyebrow">Our Mission</span>
+          <h2>Turning Extra Food Into <em>Positive Impact</em></h2>
+          <p>Our platform makes it effortless for individuals, restaurants, bakeries, and community groups to share surplus food before it goes to waste.</p>
         </div>
 
-
-        <div class="about-cards">
-
-            <div class="about-card">
-                <div class="card-icon">🍽️</div>
-                <h3>Save Food</h3>
-                <p>
-                    Give surplus food a second chance instead of sending
-                    it to waste.
-                </p>
+        <div class="cards-3">
+          <article class="editorial-card">
+            <div class="card-badge-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
             </div>
+            <h3>Rescue Quality Meals</h3>
+            <p>Give wholesome surplus cooked dishes, fresh produce, and bakery items a second chance instead of sending them to landfill.</p>
+          </article>
 
-            <div class="about-card">
-                <div class="card-icon">🤝</div>
-                <h3>Help People</h3>
-                <p>
-                    Connect available food with people and organizations
-                    that need it.
-                </p>
+          <article class="editorial-card">
+            <div class="card-badge-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
             </div>
+            <h3>Support Neighbors</h3>
+            <p>Bridge the gap between local abundance and neighborhood food insecurity through transparent pickup requests.</p>
+          </article>
 
-            <div class="about-card">
-                <div class="card-icon">🌍</div>
-                <h3>Protect Earth</h3>
-                <p>
-                    Reduce unnecessary waste and contribute to a cleaner,
-                    greener environment.
-                </p>
+          <article class="editorial-card">
+            <div class="card-badge-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
             </div>
-
+            <h3>Protect the Planet</h3>
+            <p>Every rescued kilogram prevents unnecessary greenhouse gas emissions, water waste, and landfill methane.</p>
+          </article>
         </div>
-
+      </div>
     </section>
-
 
     <!-- How It Works -->
-    <section class="how-it-works" id="how-it-works">
-
+    <section class="section" id="how-it-works">
+      <div class="container">
         <div class="section-heading">
-            <span>HOW IT WORKS</span>
-
-            <h2>
-                Small Actions,
-                <strong>Big Difference</strong>
-            </h2>
+          <span class="eyebrow">How It Works</span>
+          <h2>Small Actions, <em>Big Difference</em></h2>
         </div>
 
-
-        <div class="steps">
-
-            <div class="step">
-                <div class="step-number">01</div>
-                <div class="step-icon">📦</div>
-
-                <h3>List Extra Food</h3>
-
-                <p>
-                    Add information about food that you have available
-                    for donation.
-                </p>
+        <div class="cards-4">
+          <article class="editorial-card">
+            <span class="step-num">01</span>
+            <div class="card-badge-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
             </div>
+            <h3>List Surplus Food</h3>
+            <p>Share food details, dietary tags, storage guidance, photo, and a safe pickup window in under a minute.</p>
+          </article>
 
-
-            <div class="step">
-                <div class="step-number">02</div>
-                <div class="step-icon">🔎</div>
-
-                <h3>Find Food</h3>
-
-                <p>
-                    Browse available food donations in your community.
-                </p>
+          <article class="editorial-card">
+            <span class="step-num">02</span>
+            <div class="card-badge-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
             </div>
+            <h3>Discover Nearby</h3>
+            <p>Filter listings by category, dietary preference, and freshness urgency to claim what fits your needs.</p>
+          </article>
 
-
-            <div class="step">
-                <div class="step-number">03</div>
-                <div class="step-icon">🤝</div>
-
-                <h3>Connect</h3>
-
-                <p>
-                    Request available food and arrange a convenient
-                    pickup.
-                </p>
+          <article class="editorial-card">
+            <span class="step-num">03</span>
+            <div class="card-badge-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
             </div>
+            <h3>Verified Handover</h3>
+            <p>Coordinate via pickup notes and complete collection using a unique 4-digit verification PIN.</p>
+          </article>
 
-
-            <div class="step">
-                <div class="step-number">04</div>
-                <div class="step-icon">🌱</div>
-
-                <h3>Make an Impact</h3>
-
-                <p>
-                    Save food, help people and reduce environmental waste.
-                </p>
+          <article class="editorial-card">
+            <span class="step-num">04</span>
+            <div class="card-badge-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></svg>
             </div>
-
+            <h3>Track Impact</h3>
+            <p>Follow meals shared, kilograms diverted, and CO₂e avoided across your personal dashboard and community stats.</p>
+          </article>
         </div>
-
+      </div>
     </section>
 
-
-    <!-- Tips Section -->
-    <section class="tips" id="tips">
-
+    <!-- Food Safety & Hygiene Guidelines -->
+    <section class="section section-alt" id="safety">
+      <div class="container">
         <div class="section-heading">
-            <span>FOOD WASTE TIPS</span>
-
-            <h2>
-                Simple Ways to
-                <strong>Waste Less</strong>
-            </h2>
+          <span class="eyebrow">Safety &amp; Trust</span>
+          <h2>Food Safety &amp; <em>Hygiene Standards</em></h2>
+          <p>Every community share depends on mutual care. Please follow these standards when listing or collecting surplus food.</p>
         </div>
 
-
-        <div class="tips-grid">
-
-            <div class="tip-card">
-                <span>🛒</span>
-                <h3>Plan Before Shopping</h3>
-                <p>
-                    Make a shopping list and buy only what you actually need.
-                </p>
+        <div class="cards-3">
+          <article class="editorial-card">
+            <div class="card-badge-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
             </div>
+            <h3>Clear Preparation Dates</h3>
+            <p>Always record the exact date food was prepared or purchased, along with an honest pickup deadline.</p>
+          </article>
 
-            <div class="tip-card">
-                <span>🥡</span>
-                <h3>Reuse Leftovers</h3>
-                <p>
-                    Turn leftover food into new meals instead of throwing it away.
-                </p>
+          <article class="editorial-card">
+            <div class="card-badge-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
             </div>
+            <h3>Proper Storage &amp; Sealing</h3>
+            <p>Keep perishable dishes refrigerated below 5°C, use clean food-grade containers, and label common allergens.</p>
+          </article>
 
-            <div class="tip-card">
-                <span>❄️</span>
-                <h3>Store Food Properly</h3>
-                <p>
-                    Proper storage helps food stay fresh for longer.
-                </p>
+          <article class="editorial-card">
+            <div class="card-badge-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
             </div>
-
-            <div class="tip-card">
-                <span>♻️</span>
-                <h3>Compost Scraps</h3>
-                <p>
-                    Compost suitable food scraps instead of sending them to landfill.
-                </p>
-            </div>
-
+            <h3>Safe, Punctual Handover</h3>
+            <p>Arrange pickups in well-lit public or porch locations and confirm receipt with the 4-digit handover PIN.</p>
+          </article>
         </div>
-
+      </div>
     </section>
 
-
-    <!-- Call To Action -->
-    <section class="cta">
-
-        <div>
-            <span>🌱 MAKE A DIFFERENCE</span>
-
-            <h2>
-                Have Extra Food?
-                <br>
-                <strong>Don't Throw It Away.</strong>
-            </h2>
-
-            <p>
-                Share it with someone who needs it.
-            </p>
-
-            <a href="#" class="primary-btn">
-                🍱 Donate Food Now
-            </a>
+    <!-- Tips -->
+    <section class="section" id="tips">
+      <div class="container">
+        <div class="section-heading">
+          <span class="eyebrow">Everyday Habits</span>
+          <h2>Simple Ways to <em>Waste Less</em></h2>
         </div>
 
+        <div class="cards-4">
+          <article class="editorial-card">
+            <h3>Plan Before Shopping</h3>
+            <p>Check your pantry first and build a focused list so fresh ingredients do not spoil unused.</p>
+          </article>
+          <article class="editorial-card">
+            <h3>Repurpose Leftovers</h3>
+            <p>Transform extra grains, roasted vegetables, and bread into soups, bowls, or croutons.</p>
+          </article>
+          <article class="editorial-card">
+            <h3>Store Smartly</h3>
+            <p>Keep herbs crisp, freeze surplus portions early, and label containers with dates.</p>
+          </article>
+          <article class="editorial-card">
+            <h3>Compost What Remains</h3>
+            <p>Return peels, coffee grounds, and unavoidable trimmings to soil instead of landfill.</p>
+          </article>
+        </div>
+      </div>
     </section>
 
-
-    <!-- Footer -->
-    <footer>
-
-        <div class="footer-logo">
-            🌱 FoodWaste Hub
+    <!-- CTA -->
+    <section class="section" style="padding-top: 12px;">
+      <div class="container">
+        <div class="cta-banner">
+          <div>
+            <span class="eyebrow">Ready to Share</span>
+            <h2>Have Extra Food? <em>Pass It Forward.</em></h2>
+            <p>List surplus food in under 60 seconds and connect directly with someone nearby.</p>
+          </div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;">
+            <a href="donate.html" class="primary-btn">Donate Food Now</a>
+            <a href="impact.html" class="secondary-btn">View Community Impact</a>
+          </div>
         </div>
+      </div>
+    </section>
+  </main>
 
-        <p>
-            Reducing food waste. Building better communities.
-        </p>
+  <footer>
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <div class="footer-logo">FoodWaste Hub</div>
+        <p>Reducing food waste. Strengthening local communities.</p>
+      </div>
+      <div class="footer-links">
+        <a href="index.html">Home</a>
+        <a href="find-food.html">Find Food</a>
+        <a href="donate.html">Donate Food</a>
+        <a href="impact.html">Impact</a>
+        <a href="requests.html">Requests</a>
+      </div>
+      <p class="copyright">&copy; 2026 FoodWaste Hub. All rights reserved.</p>
+    </div>
+  </footer>
 
-        <div class="footer-links">
-            <a href="#home">Home</a>
-            <a href="#about">About</a>
-            <a href="#how-it-works">How It Works</a>
-            <a href="#tips">Tips</a>
-        </div>
-
-        <p class="copyright">
-            © 2026 Food Waste Reduction Hub. All rights reserved.
-        </p>
-
-    </footer>
-
-
-    <script src="script.js"></script>
-
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase.js"></script>
+  <script src="site-upgrade.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>

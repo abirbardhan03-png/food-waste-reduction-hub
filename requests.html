@@ -1,98 +1,162 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Food Requests | FoodWaste Hub</title>
-
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Food Requests &amp; Tracking | FoodWaste Hub</title>
+  <meta name="description" content="Track incoming and outgoing food pickup requests with 4-digit handover PINs and pickup notes.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2308130e'/%3E%3Cpath d='M14 23a6 6 0 0 1-1-11.9C17.8 10.2 19 9.7 21 7.5c.9 1.8 1.6 3.7 1.6 6.8 0 4.8-3.9 8.7-8.6 8.7Z' fill='none' stroke='%2377d69a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#08130e">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-    <!-- Navbar -->
-    <header class="navbar">
-        <div class="logo">
-            🌱 FoodWaste <span>Hub</span>
+  <header class="site-navbar">
+    <div class="navbar-inner">
+      <a class="logo" href="index.html" aria-label="FoodWaste Hub home">
+        <span class="logo-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+        </span>
+        <span>FoodWaste</span> Hub
+      </a>
+      <button class="site-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="siteNavigation">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="site-nav" id="siteNavigation" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="find-food.html">Find Food</a>
+        <a href="donate.html">Donate Food</a>
+        <a href="requests.html">Requests</a>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="impact.html">Impact</a>
+        <a href="profile.html">Profile</a>
+      </nav>
+      <div class="site-nav-actions">
+        <div class="nav-auth-links">
+          <a href="login.html" class="login-btn">Login</a>
+          <a href="register.html" class="register-btn">Create account</a>
         </div>
+        <a href="donate.html" class="donate-btn">Donate food</a>
+      </div>
+    </div>
+  </header>
 
-        <nav>
-            <a href="index.html">Home</a>
-            <a href="index.html#about">About</a>
-            <a href="index.html#how-it-works">How It Works</a>
-            <a href="index.html#tips">Tips</a>
-        </nav>
+  <section class="page-header">
+    <div class="container page-header-flex">
+      <div>
+        <span class="eyebrow">Collection Pipeline</span>
+        <h1>Requests &amp; <em>Pickup Tracking</em></h1>
+        <p>Manage incoming pickup requests for your donations, track outgoing requests, verify 4-digit handover PINs, and coordinate pickup times.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button type="button" id="refreshRequestsBtn" class="ghost-btn btn-sm">Refresh</button>
+        <a href="find-food.html" class="secondary-btn btn-sm">Browse More Food</a>
+      </div>
+    </div>
+  </section>
 
-        <a href="donate.html" class="donate-btn">
-            Donate Food
-        </a>
-    </header>
+  <main class="section">
+    <div class="container">
+      <div class="filter-toolbar" style="margin-bottom:24px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+          <div class="filter-pills" id="requestRoleTabs" role="group" aria-label="Filter by direction">
+            <button type="button" class="pill-btn is-active" data-role="all">All Activity</button>
+            <button type="button" class="pill-btn" data-role="incoming">Incoming (My Donations)</button>
+            <button type="button" class="pill-btn" data-role="outgoing">Outgoing (My Requests)</button>
+          </div>
+          <select id="requestStatusFilter" style="width:auto;min-width:190px;" aria-label="Filter by status">
+            <option value="All">All Statuses</option>
+            <option value="Pending">Pending</option>
+            <option value="Accepted">Accepted</option>
+            <option value="Ready for Pickup">Ready for Pickup</option>
+            <option value="Collected">Collected</option>
+            <option value="Rejected">Rejected / Cancelled</option>
+          </select>
+        </div>
+      </div>
 
+      <div id="requestsGrid" class="requests-grid"></div>
 
-    <!-- Page Header -->
-    <section class="requests-header">
+      <div id="noRequests" class="empty-state" style="display:none;">
+        <div class="empty-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+        </div>
+        <h3>No Food Requests Found</h3>
+        <p id="noRequestsDesc">Requests you send or receive for your donations will appear here with live pickup status tracking.</p>
+        <a href="find-food.html" class="primary-btn btn-sm">Explore Available Food</a>
+      </div>
+    </div>
+  </main>
+
+  <!-- Pickup Notes / Messaging Modal -->
+  <div id="pickupChatModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="chatModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
         <div>
-            <h1>📋 Food Requests</h1>
-
-            <p>
-    View your food requests and requests for your donated food.
-</p>
+          <span class="eyebrow" style="margin-bottom:8px;">Pickup Coordination</span>
+          <h2 id="chatModalTitle">Pickup Notes</h2>
         </div>
-    </section>
+        <button type="button" class="icon-btn" id="closeChatModalBtn" aria-label="Close pickup notes">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div id="chatContactActions" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;"></div>
+      <div id="chatThread" class="chat-thread"></div>
+      <form id="chatForm" style="display:flex;flex-wrap:wrap;gap:10px;">
+        <input type="text" id="chatInput" style="min-width:0;flex:1 1 180px;" placeholder="Write a pickup note (e.g. Gate 2, arriving at 6:15 PM)..." required>
+        <button type="submit" class="primary-btn btn-sm">Send</button>
+      </form>
+    </div>
+  </div>
 
-
-    <!-- Requests -->
-    <section class="requests-section">
-
-        <div class="requests-container">
-
-            <h2>🤝 Current Requests</h2>
-
-            <div id="requestsGrid" class="requests-grid"></div>
-
-            <div id="noRequests" class="no-requests">
-                <div>📭</div>
-
-                <h3>No food requests yet</h3>
-
-                <p>
-                    Food requests will appear here when someone requests food.
-                </p>
-            </div>
-
+  <!-- 4-Digit PIN Verification Modal -->
+  <div id="pinVerifyModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
+    <div class="modal-dialog" style="max-width:420px;">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow" style="margin-bottom:8px;">Handover Confirmation</span>
+          <h2 id="pinModalTitle">Verify Pickup PIN</h2>
         </div>
-
-    </section>
-
-
-    <!-- Footer -->
-    <footer>
-
-        <div class="footer-links">
-
-            <a href="index.html#about">About</a>
-
-            <a href="index.html#how-it-works">
-                How It Works
-            </a>
-
-            <a href="index.html#tips">
-                Tips
-            </a>
-
+        <button type="button" class="icon-btn" id="closePinModalBtn" aria-label="Close verification modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <p style="font-size:14px;color:var(--text-secondary);margin-bottom:16px;">
+        Ask the recipient for the 4-digit Pickup PIN shown on their <strong>Requests</strong> page to confirm the handover and mark this request as <strong>Collected</strong>.
+      </p>
+      <form id="pinVerifyForm">
+        <div class="form-group">
+          <label for="pinVerifyInput">4-Digit Pickup PIN</label>
+          <input type="text" id="pinVerifyInput" maxlength="4" pattern="[0-9]{4}" placeholder="e.g. 4821" inputmode="numeric" required>
         </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;">
+          <button type="button" class="ghost-btn btn-sm" id="cancelPinModalBtn">Cancel</button>
+          <button type="submit" class="primary-btn btn-sm">Confirm Handover</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
-        <p class="copyright">
-            © 2026 Food Waste Reduction Hub. All rights reserved.
-        </p>
-
-    </footer>
-
+  <footer>
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <div class="footer-logo">FoodWaste Hub</div>
+        <p>Reducing food waste. Strengthening local communities.</p>
+      </div>
+      <div class="footer-links">
+        <a href="index.html">Home</a>
+        <a href="find-food.html">Find Food</a>
+        <a href="donate.html">Donate Food</a>
+        <a href="impact.html">Impact</a>
+      </div>
+      <p class="copyright">&copy; 2026 FoodWaste Hub. All rights reserved.</p>
+    </div>
+  </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase.js"></script>
-<script src="script.js"></script>
-
+  <script src="supabase.js"></script>
+  <script src="site-upgrade.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>

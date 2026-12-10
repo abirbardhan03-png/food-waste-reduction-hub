@@ -1,94 +1,126 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="en" data-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Register | FoodWaste Hub</title>
-
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account | FoodWaste Hub</title>
+  <meta name="description" content="Create a FoodWaste Hub account to share surplus meals or support your neighborhood.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2308130e'/%3E%3Cpath d='M14 23a6 6 0 0 1-1-11.9C17.8 10.2 19 9.7 21 7.5c.9 1.8 1.6 3.7 1.6 6.8 0 4.8-3.9 8.7-8.6 8.7Z' fill='none' stroke='%2377d69a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#08130e">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-    <section class="login-page">
-
-        <div class="login-card">
-
-            <div class="login-icon">
-                🌱
-            </div>
-
-            <h1>Create Account</h1>
-
-            <p class="login-subtitle">
-                Join FoodWaste Hub and help reduce food waste
-            </p>
-
-            <form id="registerForm">
-
-                <div class="login-field">
-                    <label>Full Name</label>
-                    <input
-                        type="text"
-                        id="registerName"
-                        placeholder="Enter your full name"
-                        required
-                    >
-                </div>
-
-                <div class="login-field">
-                    <label>Email Address</label>
-                    <input
-                        type="email"
-                        id="registerEmail"
-                        placeholder="Enter your email"
-                        required
-                    >
-                </div>
-
-                <div class="login-field">
-                    <label>Password</label>
-                    <input
-                        type="password"
-                        id="registerPassword"
-                        placeholder="Create a password"
-                        required
-                    >
-                </div>
-
-                <div class="login-field">
-                    <label>Confirm Password</label>
-                    <input
-                        type="password"
-                        id="confirmPassword"
-                        placeholder="Confirm your password"
-                        required
-                    >
-                </div>
-
-                <button type="submit" class="login-btn">
-                    🌱 Create Account
-                </button>
-
-            </form>
-
-            <p id="registerMessage" class="login-message"></p>
-
-            <div class="login-divider">
-                <span>Already have an account?</span>
-            </div>
-
-            <a href="login.html" class="back-home">
-                🔐 Login
-            </a>
-
+  <header class="site-navbar">
+    <div class="navbar-inner">
+      <a class="logo" href="index.html" aria-label="FoodWaste Hub home">
+        <span class="logo-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+        </span>
+        <span>FoodWaste</span> Hub
+      </a>
+      <button class="site-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="siteNavigation">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="site-nav" id="siteNavigation" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="find-food.html">Find Food</a>
+        <a href="donate.html">Donate Food</a>
+        <a href="requests.html">Requests</a>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="impact.html">Impact</a>
+        <a href="profile.html">Profile</a>
+      </nav>
+      <div class="site-nav-actions">
+        <div class="nav-auth-links">
+          <a href="login.html" class="login-btn">Login</a>
+          <a href="register.html" class="register-btn">Create account</a>
         </div>
+        <a href="donate.html" class="donate-btn">Donate food</a>
+      </div>
+    </div>
+  </header>
 
+  <main class="auth-split">
+    <section class="auth-editorial-panel">
+      <div>
+        <span class="eyebrow">Join the Network</span>
+        <h2>Turn surplus into <em>local nourishment.</em></h2>
+        <p>Whether you represent a restaurant, community kitchen, volunteer group, or household, your participation helps keep fresh food on tables instead of in landfills.</p>
+      </div>
+      <div class="auth-quote-card">
+        <p>"Simple, dignified pickup coordination makes all the difference when surplus food is still warm."</p>
+        <span>Verified Donors &amp; Community Volunteers</span>
+      </div>
     </section>
 
-    <script src="script.js"></script>
+    <section class="auth-form-panel">
+      <div class="auth-card">
+        <h1>Create Account</h1>
+        <p class="auth-subtitle">Join FoodWaste Hub in under a minute</p>
 
+        <form id="registerForm" novalidate>
+          <div class="form-group">
+            <label for="registerName">Full Name</label>
+            <input type="text" id="registerName" placeholder="Your full name" autocomplete="name" required>
+          </div>
+
+          <div class="form-group">
+            <label for="registerEmail">Email Address</label>
+            <input type="email" id="registerEmail" placeholder="you@example.com" autocomplete="email" required>
+          </div>
+
+          <div class="form-group">
+            <label for="registerRolePref">How will you primarily participate?</label>
+            <select id="registerRolePref">
+              <option value="Donor & Recipient">Both Donate &amp; Request Food</option>
+              <option value="Donor">Donor (Household / Restaurant / Bakery)</option>
+              <option value="Recipient / Community Member">Recipient / Community Member</option>
+              <option value="Volunteer / NGO">Volunteer / NGO Coordinator</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="registerPassword">Password</label>
+              <div class="password-field">
+                <input type="password" id="registerPassword" placeholder="Min. 6 characters" autocomplete="new-password" required>
+                <button type="button" class="password-toggle" data-toggle-password="registerPassword" aria-label="Show password">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="confirmPassword">Confirm Password</label>
+              <div class="password-field">
+                <input type="password" id="confirmPassword" placeholder="Repeat password" autocomplete="new-password" required>
+                <button type="button" class="password-toggle" data-toggle-password="confirmPassword" aria-label="Show password">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" id="registerSubmitBtn" class="primary-btn" style="width:100%;margin-top:6px;">
+            Create Account
+          </button>
+        </form>
+
+        <div id="registerMessage" class="inline-banner" role="status"></div>
+
+        <div style="margin-top:22px;padding-top:18px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:13.5px;">
+          <span style="color:var(--text-muted);">Already have an account?</span>
+          <a href="login.html" style="color:var(--accent);font-weight:700;">Sign in</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase.js"></script>
+  <script src="site-upgrade.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>
