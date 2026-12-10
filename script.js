@@ -194,6 +194,39 @@
     });
   }
 
+  function attachFoodImageFallback(imgEl, rawUrl, category, { hideOnFail = false } = {}) {
+    if (!imgEl || !rawUrl) return;
+    imgEl.onerror = async () => {
+      if (!imgEl.dataset.retriedSigned && typeof supabaseClient !== 'undefined') {
+        imgEl.dataset.retriedSigned = '1';
+        const marker = '/food-images/';
+        const idx = rawUrl.indexOf(marker);
+        if (idx !== -1) {
+          const objectPath = decodeURIComponent(rawUrl.slice(idx + marker.length).split('?')[0]);
+          try {
+            const { data } = await supabaseClient.storage
+              .from('food-images')
+              .createSignedUrl(objectPath, 86400);
+            if (data?.signedUrl) {
+              imgEl.src = data.signedUrl;
+              return;
+            }
+          } catch {
+            // Fall through to placeholder
+          }
+        }
+      }
+      if (hideOnFail) {
+        imgEl.style.display = 'none';
+      } else {
+        const placeholder = document.createElement('div');
+        placeholder.className = 'food-media-placeholder';
+        placeholder.innerHTML = `${icon('utensils')}<span>${esc(category || 'Surplus Food')}</span>`;
+        imgEl.replaceWith(placeholder);
+      }
+    };
+  }
+
   function renderFoodCardElement(food, { onInspect, linkHref, isCollected = false } = {}) {
     const meta = parseDonationMeta(food);
     const expiry = getExpiryInfo(food.available_until);
@@ -235,6 +268,11 @@
         </div>
       </div>
     `;
+
+    const cardImg = card.querySelector('.food-card-media img');
+    if (cardImg && food.food_image_url) {
+      attachFoodImageFallback(cardImg, food.food_image_url, food.category);
+    }
 
     if (onInspect) {
       card.querySelector('.inspect-food-btn').addEventListener('click', () => onInspect(food));
@@ -551,8 +589,10 @@
 
       const img = document.getElementById('modalFoodMedia');
       if (food.food_image_url) {
+        delete img.dataset.retriedSigned;
         img.src = food.food_image_url;
         img.style.display = 'block';
+        attachFoodImageFallback(img, food.food_image_url, food.category, { hideOnFail: true });
       } else {
         img.style.display = 'none';
       }
