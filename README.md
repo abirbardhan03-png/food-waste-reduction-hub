@@ -21,7 +21,9 @@ A community food rescue web application built with vanilla HTML, CSS, JavaScript
 | `impact.html` | Live community impact KPIs, category distribution & 6-month trend SVG charts, and clipboard summary export |
 | `profile.html` | Editable profile preferences (phone, neighborhood, primary role, dietary preference) synced to Supabase Auth metadata |
 | `login.html` | Split editorial sign-in page with password visibility toggle and password reset email flow |
-| `register.html` | Account registration with primary participation role selection |
+| `register.html` | Individual account registration with link to separate NGO onboarding |
+| `ngo-register.html` | Dedicated registration for NGOs, shelters, and food banks (registration ID, coordinator, service zone, capacity) |
+| `ngo-portal.html` | Dedicated NGO Operations Hub with bulk/urgent/zone rescue filters, dispatch tracking, handover PINs, surplus sharing, and CSV export |
 | `admin.html` | Role-gated administrator console with donations moderation, request status management, and CSV export |
 
 ## Supabase Requirements

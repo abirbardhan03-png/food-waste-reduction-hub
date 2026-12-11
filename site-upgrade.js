@@ -224,14 +224,20 @@
       }
 
       const meta = u.user_metadata || {};
+      const accountType = meta.account_type || localUser?.account_type || (meta.role_preference === 'NGO' ? 'ngo' : 'individual');
       const merged = {
         id: u.id,
         email: u.email,
-        name: meta.full_name || localUser?.name || (u.email ? u.email.split('@')[0] : 'Member'),
+        name: meta.org_name || meta.full_name || localUser?.name || (u.email ? u.email.split('@')[0] : 'Member'),
         phone: meta.phone || localUser?.phone || '',
         neighborhood: meta.neighborhood || localUser?.neighborhood || '',
-        role_preference: meta.role_preference || localUser?.role_preference || 'Donor & Recipient',
+        role_preference: meta.role_preference || localUser?.role_preference || (accountType === 'ngo' ? 'NGO' : 'Donor & Recipient'),
         dietary_pref: meta.dietary_pref || localUser?.dietary_pref || 'No preference',
+        account_type: accountType,
+        org_name: meta.org_name || localUser?.org_name || '',
+        ngo_reg_no: meta.ngo_reg_no || localUser?.ngo_reg_no || '',
+        ngo_contact_person: meta.ngo_contact_person || localUser?.ngo_contact_person || '',
+        ngo_capacity: meta.ngo_capacity || localUser?.ngo_capacity || '',
         role
       };
       localStorage.setItem('foodWasteUser', JSON.stringify(merged));
@@ -346,6 +352,15 @@
     if (user) {
       if (loginLink) loginLink.style.display = 'none';
       if (registerLink) registerLink.style.display = 'none';
+      const navEl = document.getElementById('siteNavigation');
+      if (user.account_type === 'ngo' && navEl && !navEl.querySelector('a[href="ngo-portal.html"]')) {
+        const ngoLink = document.createElement('a');
+        ngoLink.href = 'ngo-portal.html';
+        ngoLink.textContent = 'NGO Portal';
+        const currentFile = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+        if (currentFile === 'ngo-portal.html') ngoLink.setAttribute('aria-current', 'page');
+        navEl.appendChild(ngoLink);
+      }
       if (!document.getElementById('navUserPill')) {
         const initials = (user.name || 'M')
           .split(/\s+/)
@@ -355,9 +370,10 @@
           .toUpperCase();
         const pill = document.createElement('a');
         pill.id = 'navUserPill';
-        pill.href = user.role === 'admin' ? 'admin.html' : 'profile.html';
+        pill.href = user.role === 'admin' ? 'admin.html' : user.account_type === 'ngo' ? 'ngo-portal.html' : 'profile.html';
         pill.className = 'nav-user-pill';
-        pill.innerHTML = `<span class="nav-avatar">${escapeHtml(initials)}</span><span>${escapeHtml(user.name.split(' ')[0])}</span>`;
+        const ngoTag = user.account_type === 'ngo' ? '<span class="badge badge-amber" style="padding:2px 7px;font-size:10px;">NGO</span>' : '';
+        pill.innerHTML = `<span class="nav-avatar">${escapeHtml(initials)}</span><span>${escapeHtml(user.name.split(' ')[0])}</span>${ngoTag}`;
         if (authLinks) {
           authLinks.appendChild(pill);
         } else {
@@ -408,7 +424,7 @@
             id: `req-out-${req.id}-${req.status}`,
             title: `Request ${req.status}: ${req.food_name || 'Food'}`,
             meta: `Donor: ${cleanPersonName(req.donor_name) || 'Member'}`,
-            href: 'requests.html'
+            href: user.account_type === 'ngo' ? 'ngo-portal.html' : 'requests.html'
           });
         }
       });

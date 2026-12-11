@@ -702,9 +702,13 @@
         try {
           const donorMeta = parseDonationMeta(selectedDonation);
           const reqEmail = getUserEmail(user);
+          const displayReqName =
+            user.account_type === 'ngo'
+              ? `${cleanName(user.org_name || user.name)} (NGO)`
+              : cleanName(user.name);
           const requesterIdentity = reqEmail
-            ? `${cleanName(user.name)} <${reqEmail}>`
-            : cleanName(user.name);
+            ? `${displayReqName} <${reqEmail}>`
+            : displayReqName;
           const donorIdentity = donorMeta.donorEmail
             ? `${cleanName(selectedDonation.donor_name)} <${donorMeta.donorEmail}>`
             : cleanName(selectedDonation.donor_name);
@@ -1675,14 +1679,20 @@
           }
 
           const meta = data.user.user_metadata || {};
+          const accountType = meta.account_type || (meta.role_preference === 'NGO' ? 'ngo' : 'individual');
           const userObj = {
             id: data.user.id,
             email: data.user.email,
-            name: meta.full_name || email.split('@')[0],
+            name: meta.org_name || meta.full_name || email.split('@')[0],
             phone: meta.phone || '',
             neighborhood: meta.neighborhood || '',
-            role_preference: meta.role_preference || 'Donor & Recipient',
+            role_preference: meta.role_preference || (accountType === 'ngo' ? 'NGO' : 'Donor & Recipient'),
             dietary_pref: meta.dietary_pref || 'No preference',
+            account_type: accountType,
+            org_name: meta.org_name || '',
+            ngo_reg_no: meta.ngo_reg_no || '',
+            ngo_contact_person: meta.ngo_contact_person || '',
+            ngo_capacity: meta.ngo_capacity || '',
             role
           };
           localStorage.setItem('foodWasteUser', JSON.stringify(userObj));
@@ -1690,10 +1700,91 @@
 
           setInlineBanner(msgEl, 'Signed in successfully! Redirecting...', 'success');
           setTimeout(() => {
-            window.location.href = role === 'admin' ? 'admin.html' : 'index.html';
+            window.location.href =
+              role === 'admin' ? 'admin.html' : accountType === 'ngo' ? 'ngo-portal.html' : 'index.html';
           }, 650);
         } catch (err) {
           setInlineBanner(msgEl, err.message || 'Sign in failed.', 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    }
+
+    // NGO Partner Register Form
+    const ngoRegisterForm = document.getElementById('ngoRegisterForm');
+    if (ngoRegisterForm) {
+      ngoRegisterForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const orgName = document.getElementById('ngoOrgName').value.trim();
+        const regNo = document.getElementById('ngoRegNo').value.trim();
+        const contactPerson = document.getElementById('ngoContactPerson').value.trim();
+        const phone = document.getElementById('ngoPhone').value.trim();
+        const email = document.getElementById('ngoEmail').value.trim();
+        const zone = document.getElementById('ngoZone').value.trim();
+        const capacity = document.getElementById('ngoCapacity').value.trim();
+        const password = document.getElementById('ngoPassword').value;
+        const confirm = document.getElementById('ngoConfirmPassword').value;
+        const msgEl = document.getElementById('ngoRegisterMessage');
+        const btn = document.getElementById('ngoRegisterBtn');
+
+        if (!orgName || !regNo || !contactPerson || !phone || !email || !zone) {
+          setInlineBanner(msgEl, 'Please complete all required organization fields.', 'error');
+          return;
+        }
+        if (password.length < 6) {
+          setInlineBanner(msgEl, 'Password must be at least 6 characters.', 'error');
+          return;
+        }
+        if (password !== confirm) {
+          setInlineBanner(msgEl, 'Passwords do not match.', 'error');
+          return;
+        }
+
+        btn.disabled = true;
+        setInlineBanner(msgEl, 'Registering NGO organization account...', 'info');
+
+        try {
+          const redirectUrl = window.location.protocol.startsWith('http')
+            ? new URL('login.html', window.location.href).href
+            : undefined;
+
+          const { data, error } = await supabaseClient.auth.signUp({
+            email,
+            password,
+            options: {
+              data: {
+                account_type: 'ngo',
+                full_name: orgName,
+                org_name: orgName,
+                ngo_reg_no: regNo,
+                ngo_contact_person: contactPerson,
+                phone,
+                neighborhood: zone,
+                ngo_capacity: capacity || 'Community Dispatch',
+                role_preference: 'NGO'
+              },
+              ...(redirectUrl ? { emailRedirectTo: redirectUrl } : {})
+            }
+          });
+
+          if (error) {
+            setInlineBanner(msgEl, error.message, 'error');
+            return;
+          }
+
+          if (data.user) {
+            setInlineBanner(
+              msgEl,
+              data.session
+                ? 'NGO account created! Sign in to open your NGO Operations Hub.'
+                : 'NGO registration submitted! Check your organization email to confirm your address.',
+              'success'
+            );
+            ngoRegisterForm.reset();
+          }
+        } catch (err) {
+          setInlineBanner(msgEl, err.message || 'NGO registration failed.', 'error');
         } finally {
           btn.disabled = false;
         }
@@ -1919,6 +2010,7 @@
 
     document.getElementById('profileLogout')?.addEventListener('click', handleLogout);
     document.getElementById('logoutBtn')?.addEventListener('click', handleLogout);
+    document.getElementById('ngoLogoutBtn')?.addEventListener('click', handleLogout);
   }
 
   /* ========================================================================
@@ -2152,6 +2244,549 @@
   }
 
   /* ========================================================================
+     9. NGO OPERATIONS PORTAL
+     ======================================================================== */
+  async function initNgoPortalPage(user) {
+    const workspace = document.getElementById('ngoWorkspace');
+    const authGate = document.getElementById('ngoAuthGate');
+    if (!workspace || !authGate || typeof supabaseClient === 'undefined') return;
+
+    const activeUser = user || window.HubUI?.currentUser || (await window.HubUI?.syncSessionUser());
+    if (!activeUser) {
+      authGate.style.display = 'block';
+      return;
+    }
+    if (activeUser.account_type !== 'ngo') {
+      document.getElementById('ngoGateTitle').textContent = 'Registered NGO Account Required';
+      document.getElementById('ngoGateDesc').textContent =
+        'You are signed in as an individual member. Register an NGO organization account to access bulk rescue filters and dispatch tools.';
+      authGate.style.display = 'block';
+      return;
+    }
+
+    workspace.style.display = 'block';
+    const logoutBtn = document.getElementById('ngoLogoutBtn');
+    if (logoutBtn) logoutBtn.style.display = 'inline-flex';
+
+    const myEmail = getUserEmail(activeUser);
+    const orgName = activeUser.org_name || activeUser.name || 'Partner NGO';
+
+    const syncBanner = (u) => {
+      document.getElementById('ngoOrgTitle').innerHTML = `${esc(u.org_name || u.name)} <em>Operations Hub</em>`;
+      document.getElementById('ngoRegBadge').textContent = u.ngo_reg_no ? `Reg: ${u.ngo_reg_no}` : 'Verified NGO Partner';
+      document.getElementById('ngoZoneBadge').textContent = u.neighborhood ? `Zone: ${u.neighborhood}` : 'Citywide';
+      document.getElementById('ngoCapacityBadge').textContent = u.ngo_capacity || 'Dispatch Ready';
+    };
+    syncBanner(activeUser);
+
+    const tabPanels = {
+      feed: document.getElementById('ngoTabFeed'),
+      dispatch: document.getElementById('ngoTabDispatch'),
+      share: document.getElementById('ngoTabShare'),
+      settings: document.getElementById('ngoTabSettings')
+    };
+    document.querySelectorAll('[data-ngo-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-ngo-tab]').forEach((b) => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        const target = btn.dataset.ngoTab;
+        Object.entries(tabPanels).forEach(([k, el]) => {
+          if (el) el.style.display = k === target ? 'block' : 'none';
+        });
+      });
+    });
+
+    let allDonations = [];
+    let allRequests = [];
+    let selectedBatch = null;
+
+    const claimModal = document.getElementById('ngoClaimModal');
+    const closeClaimModal = () => {
+      claimModal?.classList.remove('is-open');
+      selectedBatch = null;
+    };
+    document.getElementById('closeNgoClaimBtn')?.addEventListener('click', closeClaimModal);
+    document.getElementById('cancelNgoClaimBtn')?.addEventListener('click', closeClaimModal);
+    claimModal?.addEventListener('click', (e) => {
+      if (e.target === claimModal) closeClaimModal();
+    });
+
+    const openClaimModal = (food) => {
+      selectedBatch = food;
+      const meta = parseDonationMeta(food);
+      const exp = getExpiryInfo(food.available_until);
+      document.getElementById('ngoClaimTitle').textContent = `Claim: ${food.food_name || 'Surplus Batch'}`;
+
+      const img = document.getElementById('ngoClaimImg');
+      if (food.food_image_url) {
+        delete img.dataset.retriedSigned;
+        img.src = food.food_image_url;
+        img.style.display = 'block';
+        attachFoodImageFallback(img, food.food_image_url, food.category, { hideOnFail: true });
+      } else {
+        img.style.display = 'none';
+      }
+
+      document.getElementById('ngoClaimMeta').innerHTML = `
+        <div class="food-meta-item">${icon('package')}<span><strong>Quantity:</strong> ${esc(food.quantity)} (${esc(meta.dietary)})</span></div>
+        <div class="food-meta-item">${icon('mapPin')}<span><strong>Pickup:</strong> ${esc(food.location)}</span></div>
+        <div class="food-meta-item">${icon('clock')}<span><strong>Deadline:</strong> ${esc(formatDateTime(food.available_until))} (${esc(exp.label)})</span></div>
+        <div class="food-meta-item">${icon('user')}<span><strong>Donor:</strong> ${esc(cleanName(food.donor_name))}</span></div>
+      `;
+      const mapTools = document.getElementById('ngoClaimMapTools');
+      if (mapTools && food.location) {
+        const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(food.location)}`;
+        mapTools.innerHTML = `<a href="${esc(mapsUrl)}" target="_blank" rel="noopener noreferrer" class="secondary-btn btn-sm">${icon('mapPin')} Open in Maps</a>`;
+      }
+      const phoneInput = document.getElementById('ngoClaimPhone');
+      if (phoneInput && !phoneInput.value) phoneInput.value = activeUser.phone || '';
+      claimModal?.classList.add('is-open');
+    };
+
+    document.getElementById('ngoClaimForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!selectedBatch) return;
+      const btn = document.getElementById('confirmNgoClaimBtn');
+      const phone = document.getElementById('ngoClaimPhone').value.trim();
+      const eta = document.getElementById('ngoClaimEta').value.trim();
+      btn.disabled = true;
+      btn.textContent = 'Submitting...';
+      try {
+        const donorMeta = parseDonationMeta(selectedBatch);
+        const requesterIdentity = `${cleanName(orgName)} (NGO) <${myEmail}>`;
+        const donorIdentity = donorMeta.donorEmail
+          ? `${cleanName(selectedBatch.donor_name)} <${donorMeta.donorEmail}>`
+          : cleanName(selectedBatch.donor_name);
+
+        const { data: inserted, error } = await supabaseClient
+          .from('food_requests')
+          .insert([
+            {
+              donation_id: selectedBatch.id,
+              food_name: selectedBatch.food_name,
+              requester_name: requesterIdentity,
+              requester_phone: phone,
+              donor_name: donorIdentity,
+              status: 'Pending'
+            }
+          ])
+          .select()
+          .single();
+
+        if (error) {
+          toast(`Claim failed: ${error.message}`, 'error');
+          return;
+        }
+        if (inserted?.id) {
+          addChatMessage(
+            inserted.id,
+            `${orgName} (NGO)`,
+            `NGO Rescue Dispatch${activeUser.ngo_reg_no ? ` (${activeUser.ngo_reg_no})` : ''}: ${eta || 'Ready for pickup'}`
+          );
+        }
+        toast('NGO dispatch claim sent to donor!', 'success', 'Claim Submitted');
+        closeClaimModal();
+        await loadNgoData();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Confirm NGO Claim';
+      }
+    });
+
+    const chatModal = document.getElementById('pickupChatModal');
+    const chatThread = document.getElementById('chatThread');
+    const chatForm = document.getElementById('chatForm');
+    const chatInput = document.getElementById('chatInput');
+    let activeChatReqId = null;
+
+    const renderNgoChat = () => {
+      if (!chatThread || !activeChatReqId) return;
+      const msgs = getChatMessages(activeChatReqId);
+      chatThread.innerHTML =
+        msgs.length === 0
+          ? '<p style="font-size:13px;color:var(--text-muted);text-align:center;padding:24px 0;">No dispatch notes yet.</p>'
+          : msgs
+              .map(
+                (m) => `
+              <div class="chat-bubble ${(m.sender || '').toLowerCase().includes(orgName.toLowerCase()) ? 'is-mine' : ''}">
+                <div style="font-weight:700;font-size:11.5px;margin-bottom:2px;">${esc(m.sender)}</div>
+                <div>${esc(m.text)}</div>
+                <div class="chat-meta">${esc(m.time)}</div>
+              </div>
+            `
+              )
+              .join('');
+      chatThread.scrollTop = chatThread.scrollHeight;
+    };
+
+    chatForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = chatInput.value.trim();
+      if (!text || !activeChatReqId) return;
+      addChatMessage(activeChatReqId, `${orgName} (NGO)`, text);
+      chatInput.value = '';
+      renderNgoChat();
+    });
+    document.getElementById('closeChatModalBtn')?.addEventListener('click', () => chatModal?.classList.remove('is-open'));
+    chatModal?.addEventListener('click', (e) => {
+      if (e.target === chatModal) chatModal.classList.remove('is-open');
+    });
+
+    const renderNgoPortal = () => {
+      const collectedIds = new Set(
+        allRequests.filter((r) => r.status === 'Collected' && r.donation_id != null).map((r) => String(r.donation_id))
+      );
+      const myDispatches = allRequests.filter((r) => extractEmail(r.requester_name) === myEmail);
+      const claimedIds = new Set(
+        myDispatches
+          .filter((r) => ['Pending', 'Accepted', 'Ready for Pickup'].includes(r.status || 'Pending'))
+          .map((r) => String(r.donation_id))
+      );
+
+      const availableAll = allDonations.filter((d) => {
+        const isOwn = extractDonorEmail(d) === myEmail;
+        return !isOwn && !collectedIds.has(String(d.id)) && !getExpiryInfo(d.available_until).isExpired;
+      });
+
+      const activeClaims = myDispatches.filter((r) =>
+        ['Pending', 'Accepted', 'Ready for Pickup'].includes(r.status || 'Pending')
+      );
+      const completedRescues = myDispatches.filter((r) => r.status === 'Collected');
+      let mealsRescued = 0;
+      completedRescues.forEach((r) => {
+        const don = allDonations.find((d) => String(d.id) === String(r.donation_id));
+        mealsRescued += don ? parseMealsCount(don.quantity) : 4;
+      });
+
+      document.getElementById('ngoAvailableCount').textContent = availableAll.length;
+      document.getElementById('ngoActiveClaimsCount').textContent = activeClaims.length;
+      document.getElementById('ngoCollectedCount').textContent = completedRescues.length;
+      document.getElementById('ngoMealsDistributed').textContent = mealsRescued.toLocaleString();
+
+      const q = (document.getElementById('ngoSearchInput')?.value || '').trim().toLowerCase();
+      const cat = document.getElementById('ngoCategoryFilter')?.value || 'All';
+      const prio = document.getElementById('ngoPriorityFilter')?.value || 'all';
+      const zoneTokens = (activeUser.neighborhood || '')
+        .toLowerCase()
+        .split(/[\s,]+/)
+        .filter((t) => t.length >= 3);
+
+      const feedList = availableAll.filter((d) => {
+        const exp = getExpiryInfo(d.available_until);
+        const matchQ =
+          !q ||
+          (d.food_name || '').toLowerCase().includes(q) ||
+          (d.location || '').toLowerCase().includes(q) ||
+          cleanName(d.donor_name).toLowerCase().includes(q);
+        const matchCat = cat === 'All' || d.category === cat;
+        const matchPrio =
+          prio === 'all' ||
+          (prio === 'bulk' && parseMealsCount(d.quantity) >= 10) ||
+          (prio === 'urgent' && exp.msLeft <= 12 * 3600 * 1000) ||
+          (prio === 'zone' &&
+            (zoneTokens.length === 0 ||
+              zoneTokens.some((tok) => (d.location || '').toLowerCase().includes(tok))));
+        return matchQ && matchCat && matchPrio;
+      });
+
+      const feedGrid = document.getElementById('ngoFeedGrid');
+      const feedEmpty = document.getElementById('ngoFeedEmpty');
+      feedGrid.innerHTML = '';
+      if (feedList.length === 0) {
+        feedEmpty.style.display = 'block';
+      } else {
+        feedEmpty.style.display = 'none';
+        feedList.forEach((food) => {
+          const card = renderFoodCardElement(food, { onInspect: openClaimModal });
+          const btn = card.querySelector('.inspect-food-btn');
+          if (btn) {
+            if (claimedIds.has(String(food.id))) {
+              btn.textContent = 'Dispatch Requested';
+              btn.disabled = true;
+              btn.className = 'ghost-btn btn-sm';
+            } else {
+              btn.textContent = 'Claim for NGO';
+            }
+          }
+          feedGrid.appendChild(card);
+        });
+      }
+
+      const dispFilter = document.getElementById('ngoDispatchStatusFilter')?.value || 'All';
+      const dispList = myDispatches.filter((r) => dispFilter === 'All' || (r.status || 'Pending') === dispFilter);
+      const dispGrid = document.getElementById('ngoDispatchGrid');
+      const dispEmpty = document.getElementById('ngoDispatchEmpty');
+      dispGrid.innerHTML = '';
+      if (dispList.length === 0) {
+        dispEmpty.style.display = 'block';
+      } else {
+        dispEmpty.style.display = 'none';
+        dispList.forEach((req) => {
+          const st = req.status || 'Pending';
+          const pin = computePickupPin(req);
+          const showPin = st === 'Accepted' || st === 'Ready for Pickup';
+          const badgeCls =
+            st === 'Collected' || st === 'Accepted'
+              ? 'badge-green'
+              : st === 'Ready for Pickup' || st === 'Pending'
+                ? 'badge-amber'
+                : 'badge-danger';
+          const card = document.createElement('article');
+          card.className = 'request-card';
+          card.innerHTML = `
+            <div class="request-card-top">
+              <div>
+                <span class="badge badge-amber" style="margin-bottom:6px;">NGO Dispatch #${esc(req.id)}</span>
+                <h3>${esc(req.food_name || 'Surplus Batch')}</h3>
+              </div>
+              <span class="badge ${badgeCls}">${esc(st)}</span>
+            </div>
+            <div class="food-meta-list">
+              <div class="food-meta-item">${icon('user')}<span><strong>Donor:</strong> ${esc(cleanName(req.donor_name))}</span></div>
+              <div class="food-meta-item">${icon('phone')}<span><strong>Dispatch Phone:</strong> ${esc(req.requester_phone)}</span></div>
+            </div>
+            ${
+              showPin
+                ? `<div class="pin-box">
+                     <div>
+                       <strong style="display:block;font-size:12.5px;">NGO Handover PIN</strong>
+                       <span style="font-size:12px;color:var(--text-secondary);">Volunteer shares this code with donor at pickup</span>
+                     </div>
+                     <span class="pin-digits">${esc(pin)}</span>
+                   </div>`
+                : ''
+            }
+            <div class="request-actions">
+              ${st === 'Pending' ? '<button type="button" class="danger-btn btn-sm" data-ngo-cancel>Cancel Claim</button>' : ''}
+              ${st !== 'Rejected' && st !== 'Cancelled' ? `<button type="button" class="ghost-btn btn-sm" data-ngo-notes>${icon('messageSquare')} Dispatch Notes</button>` : ''}
+            </div>
+          `;
+          card.querySelector('[data-ngo-cancel]')?.addEventListener('click', async () => {
+            const ok = await confirmModal({
+              title: 'Cancel NGO Claim',
+              message: `Cancel dispatch claim for ${req.food_name}?`,
+              confirmText: 'Cancel Claim',
+              variant: 'danger'
+            });
+            if (!ok) return;
+            const { error } = await supabaseClient.from('food_requests').update({ status: 'Cancelled' }).eq('id', req.id);
+            if (error) {
+              toast(error.message, 'error');
+              return;
+            }
+            toast('Dispatch claim cancelled.', 'info');
+            await loadNgoData();
+          });
+          card.querySelector('[data-ngo-notes]')?.addEventListener('click', async () => {
+            activeChatReqId = req.id;
+            document.getElementById('chatModalTitle').textContent = `Dispatch Notes: ${req.food_name}`;
+            const bar = document.getElementById('chatContactActions');
+            if (bar) {
+              bar.innerHTML = '';
+              if (['Accepted', 'Ready for Pickup', 'Collected'].includes(st) && req.donation_id != null) {
+                try {
+                  const { data: donRow } = await supabaseClient
+                    .from('food_donations')
+                    .select('phone')
+                    .eq('id', req.donation_id)
+                    .single();
+                  const digits = String(donRow?.phone || '').replace(/[^\d]/g, '');
+                  if (donRow?.phone && digits.length >= 7) {
+                    const waText = encodeURIComponent(`Hi, ${orgName} (NGO) coordinating pickup for "${req.food_name}".`);
+                    bar.innerHTML = `
+                      <a href="tel:${esc(String(donRow.phone).replace(/[^\d+]/g, ''))}" class="secondary-btn btn-sm">${icon('phone')} Call Donor</a>
+                      <a href="https://wa.me/${esc(digits)}?text=${waText}" target="_blank" rel="noopener noreferrer" class="primary-btn btn-sm">${icon('messageSquare')} WhatsApp Donor</a>
+                    `;
+                  }
+                } catch {
+                  // Ignore
+                }
+              } else {
+                bar.innerHTML = '<span style="font-size:12.5px;color:var(--text-muted);">Donor phone unlocks once claim is Accepted.</span>';
+              }
+            }
+            renderNgoChat();
+            chatModal?.classList.add('is-open');
+          });
+          dispGrid.appendChild(card);
+        });
+      }
+    };
+
+    async function loadNgoData() {
+      const [{ data: d }, { data: r }] = await Promise.all([
+        supabaseClient.from('food_donations').select('*').order('id', { ascending: false }),
+        supabaseClient.from('food_requests').select('*').order('id', { ascending: false })
+      ]);
+      allDonations = d || [];
+      allRequests = r || [];
+      renderNgoPortal();
+    }
+
+    ['ngoSearchInput', 'ngoCategoryFilter', 'ngoPriorityFilter', 'ngoDispatchStatusFilter'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener(el.tagName === 'INPUT' ? 'input' : 'change', renderNgoPortal);
+    });
+    document.getElementById('ngoResetFeedBtn')?.addEventListener('click', () => {
+      document.getElementById('ngoSearchInput').value = '';
+      document.getElementById('ngoCategoryFilter').value = 'All';
+      document.getElementById('ngoPriorityFilter').value = 'all';
+      renderNgoPortal();
+    });
+    document.getElementById('ngoRefreshBtn')?.addEventListener('click', async () => {
+      await loadNgoData();
+      toast('NGO feed refreshed.', 'info');
+    });
+
+    const shareUntil = document.getElementById('ngoShareUntil');
+    const shareLoc = document.getElementById('ngoShareLocation');
+    if (shareUntil && !shareUntil.value) {
+      const def = new Date(Date.now() + 8 * 3600 * 1000);
+      shareUntil.value = new Date(def.getTime() - def.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    }
+    if (shareLoc && !shareLoc.value) shareLoc.value = activeUser.neighborhood || '';
+
+    document.getElementById('ngoShareForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('ngoShareSubmitBtn');
+      btn.disabled = true;
+      try {
+        const notes = document.getElementById('ngoShareNotes').value.trim();
+        const desc = `[Storage: NGO Redistribution] [DonorEmail: ${myEmail}]${notes ? '\n' + notes : ''}`;
+        const { error } = await supabaseClient.from('food_donations').insert([
+          {
+            food_name: document.getElementById('ngoShareFoodName').value.trim(),
+            category: document.getElementById('ngoShareCategory').value,
+            quantity: document.getElementById('ngoShareQty').value.trim(),
+            food_condition: 'Fresh',
+            prepared_date: new Date().toISOString().split('T')[0],
+            available_until: shareUntil.value,
+            location: shareLoc.value.trim(),
+            description: desc,
+            donor_name: `${cleanName(orgName)} (NGO)`,
+            phone: activeUser.phone || 'Contact via portal',
+            food_image_url: null
+          }
+        ]);
+        if (error) {
+          toast(`Could not publish: ${error.message}`, 'error');
+          return;
+        }
+        toast('NGO surplus published!', 'success');
+        e.target.reset();
+        await loadNgoData();
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('ngoEditOrgName').value = activeUser.org_name || activeUser.name || '';
+    document.getElementById('ngoEditRegNo').value = activeUser.ngo_reg_no || '';
+    document.getElementById('ngoEditCoordinator').value = activeUser.ngo_contact_person || '';
+    document.getElementById('ngoEditPhone').value = activeUser.phone || '';
+    document.getElementById('ngoEditZone').value = activeUser.neighborhood || '';
+    document.getElementById('ngoEditCapacity').value = activeUser.ngo_capacity || '';
+
+    document.getElementById('ngoProfileForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msgEl = document.getElementById('ngoProfileMsg');
+      const btn = document.getElementById('ngoSaveProfileBtn');
+      const nextOrg = document.getElementById('ngoEditOrgName').value.trim();
+      const nextReg = document.getElementById('ngoEditRegNo').value.trim();
+      const nextCoord = document.getElementById('ngoEditCoordinator').value.trim();
+      const nextPhone = document.getElementById('ngoEditPhone').value.trim();
+      const nextZone = document.getElementById('ngoEditZone').value.trim();
+      const nextCap = document.getElementById('ngoEditCapacity').value.trim();
+
+      btn.disabled = true;
+      try {
+        const { error } = await supabaseClient.auth.updateUser({
+          data: {
+            account_type: 'ngo',
+            full_name: nextOrg,
+            org_name: nextOrg,
+            ngo_reg_no: nextReg,
+            ngo_contact_person: nextCoord,
+            phone: nextPhone,
+            neighborhood: nextZone,
+            ngo_capacity: nextCap,
+            role_preference: 'NGO'
+          }
+        });
+        if (error) {
+          setInlineBanner(msgEl, error.message, 'error');
+          return;
+        }
+        Object.assign(activeUser, {
+          name: nextOrg,
+          org_name: nextOrg,
+          ngo_reg_no: nextReg,
+          ngo_contact_person: nextCoord,
+          phone: nextPhone,
+          neighborhood: nextZone,
+          ngo_capacity: nextCap
+        });
+        localStorage.setItem('foodWasteUser', JSON.stringify(activeUser));
+        syncBanner(activeUser);
+        setInlineBanner(msgEl, 'Organization profile updated.', 'success');
+        toast('NGO profile saved.', 'success');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('ngoPasswordForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const p1 = document.getElementById('ngoNewPassword').value;
+      const p2 = document.getElementById('ngoConfirmNewPassword').value;
+      const msgEl = document.getElementById('ngoPassMsg');
+      const btn = document.getElementById('ngoUpdatePassBtn');
+      if (p1.length < 6) {
+        setInlineBanner(msgEl, 'Password must be at least 6 characters.', 'error');
+        return;
+      }
+      if (p1 !== p2) {
+        setInlineBanner(msgEl, 'Passwords do not match.', 'error');
+        return;
+      }
+      btn.disabled = true;
+      try {
+        const { error } = await supabaseClient.auth.updateUser({ password: p1 });
+        if (error) {
+          setInlineBanner(msgEl, error.message, 'error');
+          return;
+        }
+        e.target.reset();
+        setInlineBanner(msgEl, 'Password updated successfully.', 'success');
+        toast('Password updated.', 'success');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('ngoExportCsvBtn')?.addEventListener('click', () => {
+      const myDispatches = allRequests.filter((r) => extractEmail(r.requester_name) === myEmail);
+      const headers = ['id', 'food_name', 'donor_name', 'status', 'requester_phone'];
+      const rows = [
+        headers.join(','),
+        ...myDispatches.map((r) =>
+          headers.map((h) => `"${String(cleanName(r[h]) ?? '').replace(/"/g, '""')}"`).join(',')
+        )
+      ];
+      const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ngo-rescue-report-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('NGO rescue report downloaded.', 'success');
+    });
+
+    await loadNgoData();
+  }
+
+  /* ========================================================================
      BOOTSTRAP ON USER SYNC
      ======================================================================== */
   function bootApp(user) {
@@ -2165,6 +2800,7 @@
     initImpactPage();
     initAuthPages(user);
     initAdminPage();
+    initNgoPortalPage(user);
   }
 
   if (window.HubUI?.ready) {

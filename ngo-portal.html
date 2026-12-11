@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NGO Operations Portal | FoodWaste Hub</title>
+  <meta name="description" content="Dedicated NGO interface for claiming bulk food donations, tracking dispatches, managing handover PINs, and exporting rescue reports.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2308130e'/%3E%3Cpath d='M14 23a6 6 0 0 1-1-11.9C17.8 10.2 19 9.7 21 7.5c.9 1.8 1.6 3.7 1.6 6.8 0 4.8-3.9 8.7-8.6 8.7Z' fill='none' stroke='%2377d69a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#08130e">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="site-navbar">
+    <div class="navbar-inner">
+      <a class="logo" href="ngo-portal.html" aria-label="FoodWaste Hub NGO Portal">
+        <span class="logo-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+        </span>
+        <span>FoodWaste</span> NGO
+      </a>
+      <button class="site-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="siteNavigation">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="site-nav" id="siteNavigation" aria-label="NGO navigation">
+        <a href="ngo-portal.html" aria-current="page">NGO Portal</a>
+        <a href="find-food.html">Public Feed</a>
+        <a href="impact.html">Impact</a>
+        <a href="index.html">Main Home</a>
+      </nav>
+      <div class="site-nav-actions">
+        <div class="nav-auth-links">
+          <a href="login.html" class="login-btn">Login</a>
+          <a href="ngo-register.html" class="register-btn">NGO Signup</a>
+        </div>
+        <button id="ngoLogoutBtn" type="button" class="danger-btn btn-sm" style="display:none;">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="page-header">
+    <div class="container page-header-flex">
+      <div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <span class="badge badge-amber" id="ngoRegBadge">NGO Partner Portal</span>
+          <span class="badge badge-green" id="ngoZoneBadge">Service Zone</span>
+          <span class="badge badge-neutral" id="ngoCapacityBadge">Capacity</span>
+        </div>
+        <h1 id="ngoOrgTitle">NGO <em>Operations Hub</em></h1>
+        <p id="ngoOrgSubtitle">Claim surplus batches, coordinate volunteer dispatches, verify handover PINs, and export distribution records.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button type="button" id="ngoRefreshBtn" class="ghost-btn btn-sm">Refresh Feed</button>
+        <button type="button" id="ngoExportCsvBtn" class="secondary-btn btn-sm">Export Rescue CSV</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="section">
+    <div class="container">
+      <!-- Auth / Access Notice -->
+      <div id="ngoAuthGate" class="empty-state" style="display:none;">
+        <h3 id="ngoGateTitle">NGO Partner Sign-In Required</h3>
+        <p id="ngoGateDesc">Sign in with your registered NGO organization account to access bulk rescue filters, dispatch tracking, and organization reporting.</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <a href="login.html" class="primary-btn btn-sm">Sign In</a>
+          <a href="ngo-register.html" class="secondary-btn btn-sm">Register as NGO</a>
+        </div>
+      </div>
+
+      <!-- Main NGO Workspace -->
+      <div id="ngoWorkspace" style="display:none;">
+        <!-- NGO KPIs -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Available Surplus</span>
+              <span class="badge badge-green">Live</span>
+            </div>
+            <div class="kpi-value" id="ngoAvailableCount">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Active Dispatches</span>
+              <span class="badge badge-amber">In Progress</span>
+            </div>
+            <div class="kpi-value" id="ngoActiveClaimsCount">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Completed Rescues</span>
+              <span class="badge badge-green">Collected</span>
+            </div>
+            <div class="kpi-value" id="ngoCollectedCount">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Est. Meals Rescued</span>
+              <span class="badge badge-neutral">NGO Impact</span>
+            </div>
+            <div class="kpi-value" id="ngoMealsDistributed">0</div>
+          </div>
+        </div>
+
+        <!-- NGO Workspace Tabs -->
+        <div class="filter-pills" id="ngoWorkspaceTabs" role="tablist" style="margin-bottom:24px;">
+          <button type="button" class="pill-btn is-active" data-ngo-tab="feed">1. Rescue Feed</button>
+          <button type="button" class="pill-btn" data-ngo-tab="dispatch">2. Active Dispatches</button>
+          <button type="button" class="pill-btn" data-ngo-tab="share">3. Redistribute Surplus</button>
+          <button type="button" class="pill-btn" data-ngo-tab="settings">4. NGO Profile &amp; Security</button>
+        </div>
+
+        <!-- TAB 1: RESCUE FEED -->
+        <section id="ngoTabFeed">
+          <div class="filter-toolbar">
+            <div class="filter-row">
+              <div class="input-with-icon">
+                <span class="icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                </span>
+                <input type="text" id="ngoSearchInput" placeholder="Search food, area, or donor...">
+              </div>
+              <select id="ngoCategoryFilter" aria-label="Filter category">
+                <option value="All">All Categories</option>
+                <option value="Cooked Food">Cooked Food</option>
+                <option value="Bakery">Bakery</option>
+                <option value="Fruits">Fruits</option>
+                <option value="Vegetables">Vegetables</option>
+                <option value="Packaged Food">Packaged Food</option>
+                <option value="Other">Other</option>
+              </select>
+              <select id="ngoPriorityFilter" aria-label="Filter rescue priority">
+                <option value="all">All Active Listings</option>
+                <option value="bulk">Bulk Batches (10+ Meals / kg)</option>
+                <option value="urgent">Urgent (&lt; 12h Left)</option>
+                <option value="zone">Near My Service Zone</option>
+              </select>
+              <button type="button" id="ngoResetFeedBtn" class="ghost-btn btn-sm">Reset Filters</button>
+            </div>
+          </div>
+
+          <div id="ngoFeedGrid" class="food-grid"></div>
+          <div id="ngoFeedEmpty" class="empty-state" style="display:none;">
+            <h3>No Matching Rescue Listings</h3>
+            <p>Try switching priority filters or refresh to check new donor posts.</p>
+          </div>
+        </section>
+
+        <!-- TAB 2: ACTIVE DISPATCHES -->
+        <section id="ngoTabDispatch" style="display:none;">
+          <div class="results-bar">
+            <h2>NGO Dispatch &amp; Handover Pipeline</h2>
+            <select id="ngoDispatchStatusFilter" style="width:auto;min-width:190px;" aria-label="Filter dispatch status">
+              <option value="All">All Dispatches</option>
+              <option value="Pending">Pending Approval</option>
+              <option value="Accepted">Accepted</option>
+              <option value="Ready for Pickup">Ready for Pickup</option>
+              <option value="Collected">Collected</option>
+            </select>
+          </div>
+          <div id="ngoDispatchGrid" class="requests-grid"></div>
+          <div id="ngoDispatchEmpty" class="empty-state" style="display:none;">
+            <h3>No Dispatches Yet</h3>
+            <p>Claim surplus listings from the Rescue Feed tab to coordinate pickup and receive your 4-digit handover PIN.</p>
+          </div>
+        </section>
+
+        <!-- TAB 3: REDISTRIBUTE SURPLUS -->
+        <section id="ngoTabShare" style="display:none;">
+          <div class="form-shell">
+            <h2 style="margin-bottom:6px;">Share Surplus From Your Organization</h2>
+            <p style="font-size:14px;color:var(--text-secondary);margin-bottom:22px;">Have excess dry rations, bakery items, or cooked meals? List them for nearby community members or partner shelters.</p>
+            <form id="ngoShareForm">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="ngoShareFoodName">Food Item *</label>
+                  <input type="text" id="ngoShareFoodName" placeholder="e.g. Packaged Rice &amp; Dal Kits" required>
+                </div>
+                <div class="form-group">
+                  <label for="ngoShareCategory">Category *</label>
+                  <select id="ngoShareCategory" required>
+                    <option value="Cooked Food">Cooked Food</option>
+                    <option value="Packaged Food">Packaged Food</option>
+                    <option value="Bakery">Bakery</option>
+                    <option value="Fruits">Fruits</option>
+                    <option value="Vegetables">Vegetables</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="ngoShareQty">Quantity *</label>
+                  <input type="text" id="ngoShareQty" placeholder="e.g. 30 meal packs" required>
+                </div>
+                <div class="form-group">
+                  <label for="ngoShareUntil">Available Until *</label>
+                  <input type="datetime-local" id="ngoShareUntil" required>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="ngoShareLocation">Distribution Point / Address *</label>
+                <input type="text" id="ngoShareLocation" placeholder="NGO hub or pickup gate" required>
+              </div>
+              <div class="form-group">
+                <label for="ngoShareNotes">Storage &amp; Pickup Notes</label>
+                <textarea id="ngoShareNotes" rows="3" placeholder="e.g. Bring reusable bags; pickup window 4 PM - 7 PM"></textarea>
+              </div>
+              <button type="submit" id="ngoShareSubmitBtn" class="primary-btn">Publish NGO Surplus</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- TAB 4: NGO PROFILE & SECURITY -->
+        <section id="ngoTabSettings" style="display:none;">
+          <div class="panel-grid-2">
+            <div class="panel-card">
+              <div class="panel-card-header">
+                <h3>Organization Details</h3>
+                <span class="badge badge-amber">NGO Account</span>
+              </div>
+              <form id="ngoProfileForm">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="ngoEditOrgName">Organization Name</label>
+                    <input type="text" id="ngoEditOrgName" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="ngoEditRegNo">Registration / Charity ID</label>
+                    <input type="text" id="ngoEditRegNo" required>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="ngoEditCoordinator">Coordinator Name</label>
+                    <input type="text" id="ngoEditCoordinator" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="ngoEditPhone">Dispatch Phone</label>
+                    <input type="tel" id="ngoEditPhone" required>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="ngoEditZone">Service Area / Zone</label>
+                    <input type="text" id="ngoEditZone" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="ngoEditCapacity">Capacity &amp; Transport</label>
+                    <input type="text" id="ngoEditCapacity">
+                  </div>
+                </div>
+                <button type="submit" id="ngoSaveProfileBtn" class="primary-btn">Save Organization Profile</button>
+              </form>
+              <div id="ngoProfileMsg" class="inline-banner" role="status"></div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-card-header">
+                <h3>Security &amp; Password</h3>
+                <span class="badge badge-neutral">Account</span>
+              </div>
+              <form id="ngoPasswordForm" novalidate>
+                <div class="form-group">
+                  <label for="ngoNewPassword">New Password</label>
+                  <div class="password-field">
+                    <input type="password" id="ngoNewPassword" placeholder="Min. 6 characters" autocomplete="new-password" required>
+                    <button type="button" class="password-toggle" data-toggle-password="ngoNewPassword" aria-label="Show password">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="ngoConfirmNewPassword">Confirm New Password</label>
+                  <div class="password-field">
+                    <input type="password" id="ngoConfirmNewPassword" placeholder="Repeat new password" autocomplete="new-password" required>
+                    <button type="button" class="password-toggle" data-toggle-password="ngoConfirmNewPassword" aria-label="Show password">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <button type="submit" id="ngoUpdatePassBtn" class="secondary-btn">Update Password</button>
+              </form>
+              <div id="ngoPassMsg" class="inline-banner" role="status"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- NGO Dispatch Claim Modal -->
+  <div id="ngoClaimModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ngoClaimTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="badge badge-amber" style="margin-bottom:8px;">NGO Rescue Dispatch</span>
+          <h2 id="ngoClaimTitle">Claim Surplus Batch</h2>
+        </div>
+        <button type="button" class="icon-btn" id="closeNgoClaimBtn" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <img id="ngoClaimImg" class="modal-media" src="" alt="Food batch preview" style="display:none;">
+      <div id="ngoClaimMeta" class="food-meta-list" style="margin-bottom:14px;"></div>
+      <div id="ngoClaimMapTools" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;"></div>
+      <form id="ngoClaimForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="ngoClaimPhone">Dispatch Phone *</label>
+            <input type="tel" id="ngoClaimPhone" required>
+          </div>
+          <div class="form-group">
+            <label for="ngoClaimEta">Estimated Pickup Arrival</label>
+            <input type="text" id="ngoClaimEta" placeholder="e.g. Volunteer arriving in 30 mins" value="Volunteer dispatch ready">
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
+          <button type="button" class="ghost-btn btn-sm" id="cancelNgoClaimBtn">Cancel</button>
+          <button type="submit" id="confirmNgoClaimBtn" class="primary-btn btn-sm">Confirm NGO Claim</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Pickup Notes Modal -->
+  <div id="pickupChatModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="chatModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow" style="margin-bottom:8px;">Pickup Coordination</span>
+          <h2 id="chatModalTitle">Pickup Notes</h2>
+        </div>
+        <button type="button" class="icon-btn" id="closeChatModalBtn" aria-label="Close pickup notes">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div id="chatContactActions" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;"></div>
+      <div id="chatThread" class="chat-thread"></div>
+      <form id="chatForm" style="display:flex;flex-wrap:wrap;gap:10px;">
+        <input type="text" id="chatInput" style="min-width:0;flex:1 1 180px;" placeholder="Coordinate volunteer arrival or gate instructions..." required>
+        <button type="submit" class="primary-btn btn-sm">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <footer>
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <div class="footer-logo">FoodWaste Hub — NGO Network</div>
+        <p>Rescuing community surplus at scale.</p>
+      </div>
+      <div class="footer-links">
+        <a href="ngo-portal.html">NGO Portal</a>
+        <a href="find-food.html">Public Feed</a>
+        <a href="impact.html">Impact</a>
+        <a href="index.html">Home</a>
+      </div>
+      <p class="copyright">&copy; 2026 FoodWaste Hub. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase.js"></script>
+  <script src="site-upgrade.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
