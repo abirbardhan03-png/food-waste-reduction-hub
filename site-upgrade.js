@@ -308,18 +308,29 @@
 
     const navEl = document.getElementById('siteNavigation');
     if (navEl) {
+      const isDispatchTab = currentFile === 'ngo-portal.html' && new URLSearchParams(window.location.search).get('tab') === 'dispatch';
       navEl.querySelectorAll('a').forEach((link) => {
-        const href = (link.getAttribute('href') || '').toLowerCase();
-        if (href !== 'ngo-portal.html' && href !== 'impact.html') {
+        const rawHref = (link.getAttribute('href') || '').toLowerCase();
+        if (rawHref !== 'ngo-portal.html' && rawHref !== 'ngo-portal.html?tab=dispatch' && rawHref !== 'impact.html') {
           link.style.display = 'none';
         }
       });
+      if (!navEl.querySelector('a[href="ngo-portal.html?tab=dispatch"]')) {
+        const reqLink = document.createElement('a');
+        reqLink.href = 'ngo-portal.html?tab=dispatch';
+        reqLink.textContent = 'Requests';
+        if (isDispatchTab) reqLink.setAttribute('aria-current', 'page');
+        const impactLink = navEl.querySelector('a[href="impact.html"]');
+        navEl.insertBefore(reqLink, impactLink || null);
+      }
       if (!navEl.querySelector('a[href="ngo-portal.html"]')) {
         const ngoLink = document.createElement('a');
         ngoLink.href = 'ngo-portal.html';
         ngoLink.textContent = 'NGO Portal';
-        if (currentFile === 'ngo-portal.html') ngoLink.setAttribute('aria-current', 'page');
+        if (currentFile === 'ngo-portal.html' && !isDispatchTab) ngoLink.setAttribute('aria-current', 'page');
         navEl.prepend(ngoLink);
+      } else if (isDispatchTab) {
+        navEl.querySelector('a[href="ngo-portal.html"]')?.removeAttribute('aria-current');
       }
     }
 
@@ -465,7 +476,7 @@
             id: `req-out-${req.id}-${req.status}`,
             title: `Request ${req.status}: ${req.food_name || 'Food'}`,
             meta: `Donor: ${cleanPersonName(req.donor_name) || 'Member'}`,
-            href: user.account_type === 'ngo' ? 'ngo-portal.html' : 'requests.html'
+            href: user.account_type === 'ngo' ? 'ngo-portal.html?tab=dispatch' : 'requests.html'
           });
         }
       });

@@ -2324,16 +2324,39 @@
       dispatch: document.getElementById('ngoTabDispatch'),
       settings: document.getElementById('ngoTabSettings')
     };
-    document.querySelectorAll('[data-ngo-tab]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-ngo-tab]').forEach((b) => b.classList.remove('is-active'));
-        btn.classList.add('is-active');
-        const target = btn.dataset.ngoTab;
-        Object.entries(tabPanels).forEach(([k, el]) => {
-          if (el) el.style.display = k === target ? 'block' : 'none';
-        });
+    const switchNgoTab = (target) => {
+      if (!tabPanels[target]) return;
+      document.querySelectorAll('[data-ngo-tab]').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.ngoTab === target);
       });
+      Object.entries(tabPanels).forEach(([k, el]) => {
+        if (el) el.style.display = k === target ? 'block' : 'none';
+      });
+      const portalLink = document.querySelector('#siteNavigation a[href="ngo-portal.html"]');
+      const reqLink = document.querySelector('#siteNavigation a[href="ngo-portal.html?tab=dispatch"]');
+      if (target === 'dispatch') {
+        portalLink?.removeAttribute('aria-current');
+        reqLink?.setAttribute('aria-current', 'page');
+      } else {
+        reqLink?.removeAttribute('aria-current');
+        portalLink?.setAttribute('aria-current', 'page');
+      }
+    };
+    document.querySelectorAll('[data-ngo-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => switchNgoTab(btn.dataset.ngoTab));
     });
+    document.querySelector('#siteNavigation a[href="ngo-portal.html?tab=dispatch"]')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      switchNgoTab('dispatch');
+    });
+    document.querySelector('#siteNavigation a[href="ngo-portal.html"]')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      switchNgoTab('feed');
+    });
+    const initialTab = new URLSearchParams(window.location.search).get('tab');
+    if (initialTab && tabPanels[initialTab]) {
+      switchNgoTab(initialTab);
+    }
 
     let allDonations = [];
     let allRequests = [];
@@ -2476,11 +2499,13 @@
         allRequests.filter((r) => r.status === 'Collected' && r.donation_id != null).map((r) => String(r.donation_id))
       );
       const myDispatches = allRequests.filter((r) => extractEmail(r.requester_name) === myEmail);
-      const claimedIds = new Set(
-        myDispatches
-          .filter((r) => ['Pending', 'Accepted', 'Ready for Pickup'].includes(r.status || 'Pending'))
-          .map((r) => String(r.donation_id))
-      );
+      const activeClaimByDonation = new Map();
+      myDispatches.forEach((r) => {
+        const st = r.status || 'Pending';
+        if (r.donation_id != null && ['Pending', 'Accepted', 'Ready for Pickup'].includes(st)) {
+          activeClaimByDonation.set(String(r.donation_id), r);
+        }
+      });
 
       const availableAll = allDonations.filter((d) => {
         const isOwn = extractDonorEmail(d) === myEmail;
@@ -2501,6 +2526,16 @@
       document.getElementById('ngoActiveClaimsCount').textContent = activeClaims.length;
       document.getElementById('ngoCollectedCount').textContent = completedRescues.length;
       document.getElementById('ngoMealsDistributed').textContent = mealsRescued.toLocaleString();
+
+      const tabBadgeEl = document.getElementById('ngoDispatchTabBadge');
+      if (tabBadgeEl) {
+        const pinReadyCount = activeClaims.filter((r) => ['Accepted', 'Ready for Pickup'].includes(r.status)).length;
+        tabBadgeEl.textContent = pinReadyCount > 0
+          ? `(${activeClaims.length} • PIN Ready)`
+          : activeClaims.length > 0
+            ? `(${activeClaims.length})`
+            : '';
+      }
 
       const q = (document.getElementById('ngoSearchInput')?.value || '').trim().toLowerCase();
       const cat = document.getElementById('ngoCategoryFilter')?.value || 'All';
@@ -2538,16 +2573,22 @@
       } else {
         feedEmpty.style.display = 'none';
         feedList.forEach((food) => {
+          const activeClaim = activeClaimByDonation.get(String(food.id));
           const card = renderFoodCardElement(food, {
-            onInspect: openClaimModal,
+            onInspect: activeClaim ? () => switchNgoTab('dispatch') : openClaimModal,
             showAudienceBadge: true
           });
           const btn = card.querySelector('.inspect-food-btn');
           if (btn) {
-            if (claimedIds.has(String(food.id))) {
-              btn.textContent = 'Dispatch Requested';
-              btn.disabled = true;
-              btn.className = 'ghost-btn btn-sm';
+            if (activeClaim) {
+              const st = activeClaim.status || 'Pending';
+              if (st === 'Accepted' || st === 'Ready for Pickup') {
+                btn.textContent = `PIN: ${computePickupPin(activeClaim)} • View Dispatch`;
+                btn.className = 'secondary-btn btn-sm inspect-food-btn';
+              } else {
+                btn.textContent = 'Pending Approval • View';
+                btn.className = 'ghost-btn btn-sm inspect-food-btn';
+              }
             } else {
               btn.textContent = 'Claim for NGO';
             }
@@ -2575,6 +2616,18 @@
               : st === 'Ready for Pickup' || st === 'Pending'
                 ? 'badge-amber'
                 : 'badge-danger';
+          const steps = ['Pending', 'Accepted', 'Ready for Pickup', 'Collected'];
+          const stepIdx = Math.max(0, steps.indexOf(st));
+          const timelineHtml =
+            st === 'Rejected' || st === 'Cancelled'
+              ? `<div class="inline-banner is-visible is-error" style="margin-top:0;">This dispatch was ${esc(st.toLowerCase())}.</div>`
+              : `<div class="status-timeline" aria-label="Dispatch progress">${steps
+                  .map((step, i) => {
+                    const cls = i < stepIdx || st === 'Collected' ? 'is-done' : i === stepIdx ? 'is-current' : '';
+                    return `<div class="timeline-step ${cls}"><span class="timeline-dot">${i < stepIdx || st === 'Collected' ? '✓' : i + 1}</span><span>${esc(step)}</span></div>`;
+                  })
+                  .join('')}</div>`;
+
           const card = document.createElement('article');
           card.className = 'request-card';
           card.innerHTML = `
@@ -2585,6 +2638,7 @@
               </div>
               <span class="badge ${badgeCls}">${esc(st)}</span>
             </div>
+            ${timelineHtml}
             <div class="food-meta-list">
               <div class="food-meta-item">${icon('user')}<span><strong>Donor:</strong> ${esc(cleanName(req.donor_name))}</span></div>
               <div class="food-meta-item">${icon('phone')}<span><strong>Dispatch Phone:</strong> ${esc(req.requester_phone)}</span></div>
@@ -2786,6 +2840,26 @@
     });
 
     await loadNgoData();
+
+    try {
+      supabaseClient
+        .channel('fwh-ngo-live')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'food_requests' }, () => {
+          loadNgoData();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'food_donations' }, () => {
+          loadNgoData();
+        })
+        .subscribe();
+    } catch {
+      // Realtime optional
+    }
+
+    setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadNgoData();
+      }
+    }, 15000);
   }
 
   /* ========================================================================
