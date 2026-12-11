@@ -353,13 +353,25 @@
       if (loginLink) loginLink.style.display = 'none';
       if (registerLink) registerLink.style.display = 'none';
       const navEl = document.getElementById('siteNavigation');
-      if (user.account_type === 'ngo' && navEl && !navEl.querySelector('a[href="ngo-portal.html"]')) {
-        const ngoLink = document.createElement('a');
-        ngoLink.href = 'ngo-portal.html';
-        ngoLink.textContent = 'NGO Portal';
-        const currentFile = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
-        if (currentFile === 'ngo-portal.html') ngoLink.setAttribute('aria-current', 'page');
-        navEl.appendChild(ngoLink);
+      const currentFile = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+      if (user.account_type === 'ngo') {
+        if (navEl) {
+          navEl.querySelectorAll('a').forEach((link) => {
+            const href = (link.getAttribute('href') || '').toLowerCase();
+            if (href !== 'ngo-portal.html' && href !== 'impact.html') {
+              link.style.display = 'none';
+            }
+          });
+          if (!navEl.querySelector('a[href="ngo-portal.html"]')) {
+            const ngoLink = document.createElement('a');
+            ngoLink.href = 'ngo-portal.html';
+            ngoLink.textContent = 'NGO Portal';
+            if (currentFile === 'ngo-portal.html') ngoLink.setAttribute('aria-current', 'page');
+            navEl.prepend(ngoLink);
+          }
+        }
+        const donateCta = actions.querySelector('.donate-btn');
+        if (donateCta) donateCta.style.display = 'none';
       }
       if (!document.getElementById('navUserPill')) {
         const initials = (user.name || 'M')

@@ -109,9 +109,18 @@
               </select>
             </div>
             <div class="form-group">
-              <label for="storageNotes">Storage &amp; Allergen Guidance</label>
-              <input type="text" id="storageNotes" placeholder="e.g. Refrigerated; contains dairy &amp; cashews">
+              <label for="targetAudience">Who Can Claim This Donation? *</label>
+              <select id="targetAudience">
+                <option value="Everyone">Everyone (Normal Users &amp; NGOs)</option>
+                <option value="NGOs Only">NGOs Only (Best for 10+ meals / bulk)</option>
+              </select>
+              <span id="audienceHint" class="form-hint">Select "NGOs Only" for large batches (10+ meals) so shelters &amp; food banks handle bulk pickup.</span>
             </div>
+          </div>
+
+          <div class="form-group">
+            <label for="storageNotes">Storage &amp; Allergen Guidance</label>
+            <input type="text" id="storageNotes" placeholder="e.g. Refrigerated; contains dairy &amp; cashews">
           </div>
 
           <!-- Step 2 -->

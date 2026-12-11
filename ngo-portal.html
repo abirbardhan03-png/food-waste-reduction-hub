@@ -25,9 +25,7 @@
       </button>
       <nav class="site-nav" id="siteNavigation" aria-label="NGO navigation">
         <a href="ngo-portal.html" aria-current="page">NGO Portal</a>
-        <a href="find-food.html">Public Feed</a>
         <a href="impact.html">Impact</a>
-        <a href="index.html">Main Home</a>
       </nav>
       <div class="site-nav-actions">
         <div class="nav-auth-links">
@@ -107,8 +105,7 @@
         <div class="filter-pills" id="ngoWorkspaceTabs" role="tablist" style="margin-bottom:24px;">
           <button type="button" class="pill-btn is-active" data-ngo-tab="feed">1. Rescue Feed</button>
           <button type="button" class="pill-btn" data-ngo-tab="dispatch">2. Active Dispatches</button>
-          <button type="button" class="pill-btn" data-ngo-tab="share">3. Redistribute Surplus</button>
-          <button type="button" class="pill-btn" data-ngo-tab="settings">4. NGO Profile &amp; Security</button>
+          <button type="button" class="pill-btn" data-ngo-tab="settings">3. NGO Profile &amp; Security</button>
         </div>
 
         <!-- TAB 1: RESCUE FEED -->
@@ -131,7 +128,8 @@
                 <option value="Other">Other</option>
               </select>
               <select id="ngoPriorityFilter" aria-label="Filter rescue priority">
-                <option value="all">All Active Listings</option>
+                <option value="all">All Available Listings</option>
+                <option value="ngo-only">NGOs Only (Exclusive Bulk)</option>
                 <option value="bulk">Bulk Batches (10+ Meals / kg)</option>
                 <option value="urgent">Urgent (&lt; 12h Left)</option>
                 <option value="zone">Near My Service Zone</option>
@@ -166,53 +164,7 @@
           </div>
         </section>
 
-        <!-- TAB 3: REDISTRIBUTE SURPLUS -->
-        <section id="ngoTabShare" style="display:none;">
-          <div class="form-shell">
-            <h2 style="margin-bottom:6px;">Share Surplus From Your Organization</h2>
-            <p style="font-size:14px;color:var(--text-secondary);margin-bottom:22px;">Have excess dry rations, bakery items, or cooked meals? List them for nearby community members or partner shelters.</p>
-            <form id="ngoShareForm">
-              <div class="form-row">
-                <div class="form-group">
-                  <label for="ngoShareFoodName">Food Item *</label>
-                  <input type="text" id="ngoShareFoodName" placeholder="e.g. Packaged Rice &amp; Dal Kits" required>
-                </div>
-                <div class="form-group">
-                  <label for="ngoShareCategory">Category *</label>
-                  <select id="ngoShareCategory" required>
-                    <option value="Cooked Food">Cooked Food</option>
-                    <option value="Packaged Food">Packaged Food</option>
-                    <option value="Bakery">Bakery</option>
-                    <option value="Fruits">Fruits</option>
-                    <option value="Vegetables">Vegetables</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-              </div>
-              <div class="form-row">
-                <div class="form-group">
-                  <label for="ngoShareQty">Quantity *</label>
-                  <input type="text" id="ngoShareQty" placeholder="e.g. 30 meal packs" required>
-                </div>
-                <div class="form-group">
-                  <label for="ngoShareUntil">Available Until *</label>
-                  <input type="datetime-local" id="ngoShareUntil" required>
-                </div>
-              </div>
-              <div class="form-group">
-                <label for="ngoShareLocation">Distribution Point / Address *</label>
-                <input type="text" id="ngoShareLocation" placeholder="NGO hub or pickup gate" required>
-              </div>
-              <div class="form-group">
-                <label for="ngoShareNotes">Storage &amp; Pickup Notes</label>
-                <textarea id="ngoShareNotes" rows="3" placeholder="e.g. Bring reusable bags; pickup window 4 PM - 7 PM"></textarea>
-              </div>
-              <button type="submit" id="ngoShareSubmitBtn" class="primary-btn">Publish NGO Surplus</button>
-            </form>
-          </div>
-        </section>
-
-        <!-- TAB 4: NGO PROFILE & SECURITY -->
+        <!-- TAB 3: NGO PROFILE & SECURITY -->
         <section id="ngoTabSettings" style="display:none;">
           <div class="panel-grid-2">
             <div class="panel-card">
@@ -353,9 +305,7 @@
       </div>
       <div class="footer-links">
         <a href="ngo-portal.html">NGO Portal</a>
-        <a href="find-food.html">Public Feed</a>
         <a href="impact.html">Impact</a>
-        <a href="index.html">Home</a>
       </div>
       <p class="copyright">&copy; 2026 FoodWaste Hub. All rights reserved.</p>
     </div>

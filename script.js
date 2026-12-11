@@ -63,6 +63,7 @@
     let raw = String(food.description || '');
     let dietary = '';
     let storage = '';
+    let audience = 'Everyone';
     let donorEmail = extractEmail(food.donor_name);
 
     const dietMatch = raw.match(/\[Dietary:\s*([^\]]+)\]/i);
@@ -75,6 +76,12 @@
     if (storageMatch) {
       storage = storageMatch[1].trim();
       raw = raw.replace(storageMatch[0], '').trim();
+    }
+
+    const audMatch = raw.match(/\[Audience:\s*([^\]]+)\]/i);
+    if (audMatch) {
+      audience = audMatch[1].trim().toLowerCase().includes('ngo') ? 'NGOs Only' : 'Everyone';
+      raw = raw.replace(audMatch[0], '').trim();
     }
 
     const emailMatch = raw.match(/\[DonorEmail:\s*([^\]]+)\]/i);
@@ -95,7 +102,7 @@
       }
     }
 
-    return { cleanDesc: raw, dietary, storage, donorEmail };
+    return { cleanDesc: raw, dietary, storage, audience, donorEmail };
   }
 
   function getExpiryInfo(availableUntil) {
@@ -227,7 +234,7 @@
     };
   }
 
-  function renderFoodCardElement(food, { onInspect, linkHref, isCollected = false } = {}) {
+  function renderFoodCardElement(food, { onInspect, linkHref, isCollected = false, showAudienceBadge = false } = {}) {
     const meta = parseDonationMeta(food);
     const expiry = getExpiryInfo(food.available_until);
     const statusLabel = isCollected ? 'Collected' : expiry.label;
@@ -252,9 +259,12 @@
         </div>
       </div>
       <div class="food-card-body">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <h3 class="food-card-title">${esc(food.food_name || 'Surplus Food')}</h3>
-          <span class="badge badge-neutral">${esc(meta.dietary)}</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${showAudienceBadge && meta.audience === 'NGOs Only' ? '<span class="badge badge-amber">NGOs Only</span>' : ''}
+            <span class="badge badge-neutral">${esc(meta.dietary)}</span>
+          </div>
         </div>
         <div class="food-meta-list">
           <div class="food-meta-item">${icon('package')}<span><strong>Qty:</strong> ${esc(food.quantity || 'N/A')} &middot; ${esc(food.food_condition || 'Fresh')}</span></div>
@@ -307,7 +317,8 @@
       );
       const availableDonations = allDon.filter((d) => {
         const isOwn = Boolean(myEmail && extractDonorEmail(d) === myEmail);
-        return !isOwn && !collectedIds.has(String(d.id)) && !getExpiryInfo(d.available_until).isExpired;
+        const isNgoOnly = parseDonationMeta(d).audience === 'NGOs Only';
+        return !isOwn && !isNgoOnly && !collectedIds.has(String(d.id)) && !getExpiryInfo(d.available_until).isExpired;
       });
       let meals = 0;
       allDon.forEach((d) => {
@@ -405,6 +416,30 @@
       if (locationInput && !locationInput.value) locationInput.value = user.neighborhood || '';
     }
 
+    // Smart 10+ meals bulk NGO suggestion
+    const qtyInput = document.getElementById('quantity');
+    const audienceSelect = document.getElementById('targetAudience');
+    const audienceHint = document.getElementById('audienceHint');
+    let audienceManuallyChanged = false;
+    audienceSelect?.addEventListener('change', () => {
+      audienceManuallyChanged = true;
+    });
+    qtyInput?.addEventListener('input', () => {
+      if (!audienceSelect) return;
+      const estMeals = parseMealsCount(qtyInput.value);
+      if (estMeals >= 10) {
+        if (!audienceManuallyChanged) audienceSelect.value = 'NGOs Only';
+        if (audienceHint) {
+          audienceHint.textContent = '10+ meals detected — recommended for NGOs Only (you can still switch to Everyone).';
+        }
+      } else {
+        if (!audienceManuallyChanged) audienceSelect.value = 'Everyone';
+        if (audienceHint) {
+          audienceHint.textContent = 'Select "NGOs Only" for large batches (10+ meals) so shelters & food banks handle bulk pickup.';
+        }
+      }
+    });
+
     // Drag & Drop Image Preview
     const fileInput = document.getElementById('foodImage');
     const dropzone = document.getElementById('imageDropzone');
@@ -497,10 +532,12 @@
 
         const activeUser = user || window.HubUI?.currentUser || (await window.HubUI?.syncSessionUser());
         const dietary = document.getElementById('dietaryTag')?.value || '';
+        const targetAudience = document.getElementById('targetAudience')?.value || 'Everyone';
         const storage = document.getElementById('storageNotes')?.value.trim() || '';
         const rawDesc = document.getElementById('description')?.value.trim() || '';
         const metaParts = [];
         if (dietary) metaParts.push(`[Dietary: ${dietary}]`);
+        if (targetAudience) metaParts.push(`[Audience: ${targetAudience}]`);
         if (storage) metaParts.push(`[Storage: ${storage}]`);
         if (activeUser?.email) metaParts.push(`[DonorEmail: ${activeUser.email.trim().toLowerCase()}]`);
         const fullDesc = [metaParts.join(' '), rawDesc].filter(Boolean).join('\n');
@@ -639,7 +676,10 @@
         currentUserEmail && extractDonorEmail(food) === currentUserEmail
       );
       if (submitBtn) {
-        if (isOwnDonation) {
+        if (meta.audience === 'NGOs Only' && user?.account_type !== 'ngo') {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'NGOs Only Listing';
+        } else if (isOwnDonation) {
           submitBtn.disabled = true;
           submitBtn.textContent = 'Your Own Donation';
         } else if (isCollected) {
@@ -766,7 +806,7 @@
           currentUserEmail && extractDonorEmail(food) === currentUserEmail
         );
 
-        if (isOwn) return false;
+        if (isOwn || meta.audience === 'NGOs Only') return false;
 
         const matchSearch =
           !q ||
@@ -2282,7 +2322,6 @@
     const tabPanels = {
       feed: document.getElementById('ngoTabFeed'),
       dispatch: document.getElementById('ngoTabDispatch'),
-      share: document.getElementById('ngoTabShare'),
       settings: document.getElementById('ngoTabSettings')
     };
     document.querySelectorAll('[data-ngo-tab]').forEach((btn) => {
@@ -2473,6 +2512,7 @@
 
       const feedList = availableAll.filter((d) => {
         const exp = getExpiryInfo(d.available_until);
+        const meta = parseDonationMeta(d);
         const matchQ =
           !q ||
           (d.food_name || '').toLowerCase().includes(q) ||
@@ -2481,6 +2521,7 @@
         const matchCat = cat === 'All' || d.category === cat;
         const matchPrio =
           prio === 'all' ||
+          (prio === 'ngo-only' && meta.audience === 'NGOs Only') ||
           (prio === 'bulk' && parseMealsCount(d.quantity) >= 10) ||
           (prio === 'urgent' && exp.msLeft <= 12 * 3600 * 1000) ||
           (prio === 'zone' &&
@@ -2497,7 +2538,10 @@
       } else {
         feedEmpty.style.display = 'none';
         feedList.forEach((food) => {
-          const card = renderFoodCardElement(food, { onInspect: openClaimModal });
+          const card = renderFoodCardElement(food, {
+            onInspect: openClaimModal,
+            showAudienceBadge: true
+          });
           const btn = card.querySelector('.inspect-food-btn');
           if (btn) {
             if (claimedIds.has(String(food.id))) {
@@ -2638,48 +2682,6 @@
       toast('NGO feed refreshed.', 'info');
     });
 
-    const shareUntil = document.getElementById('ngoShareUntil');
-    const shareLoc = document.getElementById('ngoShareLocation');
-    if (shareUntil && !shareUntil.value) {
-      const def = new Date(Date.now() + 8 * 3600 * 1000);
-      shareUntil.value = new Date(def.getTime() - def.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-    }
-    if (shareLoc && !shareLoc.value) shareLoc.value = activeUser.neighborhood || '';
-
-    document.getElementById('ngoShareForm')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById('ngoShareSubmitBtn');
-      btn.disabled = true;
-      try {
-        const notes = document.getElementById('ngoShareNotes').value.trim();
-        const desc = `[Storage: NGO Redistribution] [DonorEmail: ${myEmail}]${notes ? '\n' + notes : ''}`;
-        const { error } = await supabaseClient.from('food_donations').insert([
-          {
-            food_name: document.getElementById('ngoShareFoodName').value.trim(),
-            category: document.getElementById('ngoShareCategory').value,
-            quantity: document.getElementById('ngoShareQty').value.trim(),
-            food_condition: 'Fresh',
-            prepared_date: new Date().toISOString().split('T')[0],
-            available_until: shareUntil.value,
-            location: shareLoc.value.trim(),
-            description: desc,
-            donor_name: `${cleanName(orgName)} (NGO)`,
-            phone: activeUser.phone || 'Contact via portal',
-            food_image_url: null
-          }
-        ]);
-        if (error) {
-          toast(`Could not publish: ${error.message}`, 'error');
-          return;
-        }
-        toast('NGO surplus published!', 'success');
-        e.target.reset();
-        await loadNgoData();
-      } finally {
-        btn.disabled = false;
-      }
-    });
-
     document.getElementById('ngoEditOrgName').value = activeUser.org_name || activeUser.name || '';
     document.getElementById('ngoEditRegNo').value = activeUser.ngo_reg_no || '';
     document.getElementById('ngoEditCoordinator').value = activeUser.ngo_contact_person || '';
@@ -2792,6 +2794,17 @@
   function bootApp(user) {
     if (window.__hubBooted) return;
     window.__hubBooted = true;
+
+    // Keep NGO accounts strictly inside the NGO interface (NGO Portal + Impact)
+    if (user?.account_type === 'ngo' && user?.role !== 'admin') {
+      const page = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+      const blockedForNgo = ['index.html', 'find-food.html', 'donate.html', 'requests.html', 'dashboard.html', 'profile.html'];
+      if (blockedForNgo.includes(page)) {
+        window.location.replace('ngo-portal.html');
+        return;
+      }
+    }
+
     initHomePage(user);
     initDonatePage(user);
     initFindFoodPage();
