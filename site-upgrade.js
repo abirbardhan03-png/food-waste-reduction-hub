@@ -290,9 +290,59 @@
     });
   }
 
+  function applyNgoChrome(user) {
+    if (!user || user.account_type !== 'ngo' || user.role === 'admin') return;
+    document.documentElement.setAttribute('data-account-type', 'ngo');
+    const currentFile = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+
+    const logo = document.querySelector('.site-navbar .logo');
+    if (logo) {
+      logo.setAttribute('href', 'ngo-portal.html');
+      logo.innerHTML = `
+        <span class="logo-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+        </span>
+        <span>FoodWaste</span> NGO
+      `;
+    }
+
+    const navEl = document.getElementById('siteNavigation');
+    if (navEl) {
+      navEl.querySelectorAll('a').forEach((link) => {
+        const href = (link.getAttribute('href') || '').toLowerCase();
+        if (href !== 'ngo-portal.html' && href !== 'impact.html') {
+          link.style.display = 'none';
+        }
+      });
+      if (!navEl.querySelector('a[href="ngo-portal.html"]')) {
+        const ngoLink = document.createElement('a');
+        ngoLink.href = 'ngo-portal.html';
+        ngoLink.textContent = 'NGO Portal';
+        if (currentFile === 'ngo-portal.html') ngoLink.setAttribute('aria-current', 'page');
+        navEl.prepend(ngoLink);
+      }
+    }
+
+    document.querySelectorAll('.site-nav-actions .donate-btn').forEach((btn) => {
+      btn.style.display = 'none';
+    });
+
+    document.querySelectorAll('.page-header a[href="donate.html"]').forEach((btn) => {
+      btn.setAttribute('href', 'ngo-portal.html');
+      btn.textContent = 'Open NGO Portal';
+    });
+
+    const footerLinks = document.querySelector('footer .footer-links');
+    if (footerLinks) {
+      footerLinks.innerHTML = '<a href="ngo-portal.html">NGO Portal</a><a href="impact.html">Impact</a>';
+    }
+  }
+
   async function hydrateNavbar(user) {
     const actions = document.querySelector('.site-nav-actions');
     if (!actions) return;
+
+    applyNgoChrome(user);
 
     // Inject Theme Toggle + Notification Bell cleanly if not present
     if (!document.getElementById('themeToggleBtn')) {
@@ -352,27 +402,6 @@
     if (user) {
       if (loginLink) loginLink.style.display = 'none';
       if (registerLink) registerLink.style.display = 'none';
-      const navEl = document.getElementById('siteNavigation');
-      const currentFile = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
-      if (user.account_type === 'ngo') {
-        if (navEl) {
-          navEl.querySelectorAll('a').forEach((link) => {
-            const href = (link.getAttribute('href') || '').toLowerCase();
-            if (href !== 'ngo-portal.html' && href !== 'impact.html') {
-              link.style.display = 'none';
-            }
-          });
-          if (!navEl.querySelector('a[href="ngo-portal.html"]')) {
-            const ngoLink = document.createElement('a');
-            ngoLink.href = 'ngo-portal.html';
-            ngoLink.textContent = 'NGO Portal';
-            if (currentFile === 'ngo-portal.html') ngoLink.setAttribute('aria-current', 'page');
-            navEl.prepend(ngoLink);
-          }
-        }
-        const donateCta = actions.querySelector('.donate-btn');
-        if (donateCta) donateCta.style.display = 'none';
-      }
       if (!document.getElementById('navUserPill')) {
         const initials = (user.name || 'M')
           .split(/\s+/)
@@ -518,6 +547,12 @@
   initTheme();
   document.addEventListener('DOMContentLoaded', async () => {
     setupMobileMenu();
+    try {
+      const cached = JSON.parse(localStorage.getItem('foodWasteUser') || 'null');
+      if (cached?.account_type === 'ngo') applyNgoChrome(cached);
+    } catch {
+      // Ignore invalid cache
+    }
     const user = await syncSessionUser();
     window.HubUI.currentUser = user;
     window.HubUI.ready = true;
