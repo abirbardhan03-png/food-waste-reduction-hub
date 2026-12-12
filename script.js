@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FOODWASTE HUB — CORE APPLICATION LOGIC
+   AHARSETU — CORE APPLICATION LOGIC
    Unified Supabase + UI logic across all 10 pages
    ========================================================================== */
 
@@ -1209,7 +1209,7 @@
             }
             const cleanDigits = String(contactPhone || '').replace(/[^\d]/g, '');
             if (contactPhone && cleanDigits.length >= 7) {
-              const waText = encodeURIComponent(`Hi! Coordinating pickup for "${req.food_name || 'food donation'}" on FoodWaste Hub.`);
+              const waText = encodeURIComponent(`Hi! Coordinating pickup for "${req.food_name || 'food donation'}" on AHARSETU.`);
               contactBar.innerHTML = `
                 <a href="tel:${esc(String(contactPhone).replace(/[^\d+]/g, ''))}" class="secondary-btn btn-sm">${icon('phone')} Call ${isDonor ? 'Requester' : 'Donor'}</a>
                 <a href="https://wa.me/${esc(cleanDigits)}?text=${waText}" target="_blank" rel="noopener noreferrer" class="primary-btn btn-sm">${icon('messageSquare')} WhatsApp</a>
@@ -1575,7 +1575,7 @@
       if (copyImpactBtn) {
         copyImpactBtn.addEventListener('click', async () => {
           const summary = [
-            'FoodWaste Hub — Community Impact Summary',
+            'AHARSETU — Community Impact Summary',
             `Total Donations: ${allDon.length}`,
             `Total Requests: ${allReq.length}`,
             `Completed Collections: ${collected}`,
@@ -2272,7 +2272,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `foodwaste-hub-donations-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.download = `aharsetu-donations-${new Date().toISOString().slice(0, 10)}.csv`;
         a.click();
         URL.revokeObjectURL(url);
         toast('CSV export downloaded.', 'success');

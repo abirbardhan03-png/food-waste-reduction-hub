@@ -1,4 +1,4 @@
-# FoodWaste Hub
+# AHARSETU
 
 A community food rescue web application built with vanilla HTML, CSS, JavaScript, and Supabase. Connects surplus food from households, restaurants, and bakeries with neighbors and organizations through verified pickup tracking.
 
